@@ -25,7 +25,12 @@ export function getPaletteColorLabel(
   language: Language
 ): string {
   const blockColor = BLOCK_COLOR_BY_ID.get(color.id);
-  if (blockColor) return language === 'en' ? blockColor.nameEn ?? blockColor.name : blockColor.nameEs ?? blockColor.name;
+  if (blockColor) return language === 'en'
+    ? blockColor.nameEn ?? blockColor.name
+    : language === 'pt'
+      ? blockColor.namePt ?? blockColor.nameEn ?? blockColor.name
+      : blockColor.nameEs ?? blockColor.name;
+  if (language === 'pt' && color.namePt) return color.namePt;
   if (language !== 'en' || !color.isDefault) return color.name;
   const key = color.id === 'door' ? 'doorway' : color.id;
   const table = t.defaultColors as Record<string, string>;
