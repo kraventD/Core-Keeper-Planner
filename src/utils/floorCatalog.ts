@@ -1,5 +1,6 @@
 import { StorageItemDefinition } from './storageCatalog';
 import { publicAssetUrl } from './publicAssetUrl';
+import { translateCatalogNameToPortuguese } from '../i18n/catalogPortuguese';
 
 // Core Keeper placed floor and ground tiles. The images are local 16×16 game
 // item sprites so a floor remains legible at one blueprint cell per tile.
@@ -40,6 +41,7 @@ export const FLOOR_ITEMS: StorageItemDefinition[] = floorDefinitions.map(([id, n
   id,
   nameEn,
   nameEs,
+  namePt: translateCatalogNameToPortuguese(nameEs),
   category: RUG_OBJECT_IDS.has(id) ? 'other' : 'floor',
   layer: RUG_OBJECT_IDS.has(id) ? 'object' : 'floor',
   width: 1,
@@ -92,6 +94,7 @@ export const GROUND_ITEMS: StorageItemDefinition[] = groundDefinitions.map(([blo
   id: `block-${blockId}-ground`,
   nameEn,
   nameEs,
+  namePt: translateCatalogNameToPortuguese(nameEs),
   category: 'floor',
   layer: 'floor',
   width: 1,

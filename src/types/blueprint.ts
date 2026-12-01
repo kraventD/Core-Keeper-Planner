@@ -32,6 +32,7 @@ export interface PaletteColor {
   name: string;
   nameEn?: string;
   nameEs?: string;
+  namePt?: string;
   hex: string;
   isDefault?: boolean;
   estimated?: boolean;
@@ -120,4 +121,4 @@ export interface HistoryStep {
   storagePlacements?: StorageItemPlacement[];
 }
 
-export type Language = 'es' | 'en';
+export type Language = 'es' | 'en' | 'pt';
