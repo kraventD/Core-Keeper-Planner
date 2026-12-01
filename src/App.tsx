@@ -53,7 +53,8 @@ import {
   RecoverySnapshot,
   saveRecoverySnapshot,
 } from './utils/recoveryHistory';
-import { translations } from './i18n/translations';
+import { formatTranslation, translations } from './i18n/translations';
+import { getLocalizedName } from './i18n/localizedName';
 import { Header } from './components/Header';
 import { ToolBar } from './components/ToolBar';
 import { PropertiesPanel } from './components/PropertiesPanel';
@@ -120,6 +121,7 @@ function validateClipboardPlacement(
 ): ClipboardPasteValidation {
   const outsideBlueprint = destX < 0 || destY < 0 ||
     destX + clipboard.width > project.width || destY + clipboard.height > project.height;
+  const labels = translations[language].labels;
   const conflicts = new Set<string>();
   const conflictingBoxes = new Map<string, { x: number; y: number; width: number; height: number }>();
   const incoming: StorageItemPlacement[] = (clipboard.storagePlacements ?? []).map(({ relX, relY, ...item }, index) => ({
@@ -130,7 +132,7 @@ function validateClipboardPlacement(
   }));
   const addConflict = (item: typeof incoming[number], reason?: string, occupiedOverlap?: Array<{ x: number; y: number }>) => {
     const definition = STORAGE_ITEM_BY_ID.get(item.itemId);
-    const name = language === 'es' ? definition?.nameEs : definition?.nameEn;
+    const name = definition ? getLocalizedName(definition, language) : undefined;
     conflicts.add(`${name ?? item.itemId}${reason ? ` (${reason})` : ''}`);
     if (occupiedOverlap?.length) {
       for (const tile of occupiedOverlap) conflictingBoxes.set(`${tile.x},${tile.y},1,1`, { x: tile.x, y: tile.y, width: 1, height: 1 });
@@ -143,11 +145,11 @@ function validateClipboardPlacement(
 
   for (const item of incoming) {
     if (item.x < 0 || item.y < 0 || item.x + item.width > project.width || item.y + item.height > project.height) {
-      addConflict(item, language === 'es' ? 'fuera del plano' : 'outside blueprint');
+      addConflict(item, labels.appOutsideBlueprint);
     }
     const layerId = getStoragePlacementLayerId(item, STORAGE_ITEM_BY_ID.get(item.itemId));
     if (!layerStates[layerId].visible || !isPlannerLayerEditable(layerStates, layerId)) {
-      addConflict(item, language === 'es' ? 'capa oculta o bloqueada' : 'layer hidden or locked');
+      addConflict(item, labels.appLayerHiddenLocked);
     }
     for (const existing of project.storagePlacements ?? []) {
       if (overlaps(item, existing)) {
@@ -191,10 +193,10 @@ function validateClipboardPlacement(
     project.floorTiles?.[`${destX + tile.relX},${destY + tile.relY}`] !== tile.itemId,
   );
   if (changesBlocks && (!layerStates.walls.visible || !isPlannerLayerEditable(layerStates, 'walls'))) {
-    conflicts.add(language === 'es' ? 'capa de bloques oculta o bloqueada' : 'block layer hidden or locked');
+    conflicts.add(labels.appBlocksLayerHiddenLocked);
   }
   if (changesFloors && (!layerStates.floors.visible || !isPlannerLayerEditable(layerStates, 'floors'))) {
-    conflicts.add(language === 'es' ? 'capa de suelos oculta o bloqueada' : 'floor layer hidden or locked');
+    conflicts.add(labels.appFloorsLayerHiddenLocked);
   }
 
   return {
@@ -211,7 +213,7 @@ export default function App() {
   // 1. Language state
   const [language, setLanguage] = useState<Language>(() => {
     const saved = localStorage.getItem('ck_language');
-    if (saved === 'es' || saved === 'en') return saved;
+    if (saved === 'es' || saved === 'en' || saved === 'pt') return saved;
     return 'es'; // default Spanish as requested
   });
 
@@ -513,9 +515,7 @@ export default function App() {
       setAutosaveAvailable(saveAutosave(recovered));
     } catch (error) {
       console.warn('Could not protect the current plan before recovery', error);
-      showToast(language === 'es'
-        ? 'No se pudo proteger el plano actual. No se restauró el respaldo.'
-        : 'The current blueprint could not be protected. The backup was not restored.');
+      showToast(t.labels.appRecoveryProtectFailed);
       recoverySaveInProgressRef.current = false;
       return;
     }
@@ -524,7 +524,7 @@ export default function App() {
     lastRecoverySignatureRef.current = JSON.stringify(recovered);
     setProject(recovered);
     setHistory([{
-      description: language === 'es' ? 'Respaldo recuperado' : 'Recovered backup',
+      description: t.labels.appRecoveredBackup,
       cells: { ...recovered.cells },
       width: recovered.width,
       height: recovered.height,
@@ -537,7 +537,7 @@ export default function App() {
     setSelectedStorageItemId(null);
     setSelectedFloorItemId(null);
     setIsRecoveryOpen(false);
-    showToast(language === 'es' ? 'Se recuperó el respaldo automático.' : 'The autosave backup was recovered.');
+    showToast(t.labels.appAutosaveRecovered);
   }, [language, recoveryProject, showToast]);
 
   const handleRecoverSnapshot = useCallback(async (snapshot: RecoverySnapshot) => {
@@ -556,7 +556,7 @@ export default function App() {
       lastRecoverySignatureRef.current = JSON.stringify(recovered);
       setProject(recovered);
       setHistory([{
-        description: language === 'es' ? 'Punto de recuperación restaurado' : 'Recovery point restored',
+        description: t.labels.appRecoveryPointRestored,
         cells: { ...recovered.cells },
         width: recovered.width,
         height: recovered.height,
@@ -569,14 +569,10 @@ export default function App() {
       setSelectedStorageItemId(null);
       setSelectedFloorItemId(null);
       setIsRecoveryOpen(false);
-      showToast(language === 'es'
-        ? 'Se restauró el punto. El estado anterior quedó guardado en el historial.'
-        : 'Recovery point restored. The previous state was kept in the history.');
+      showToast(t.labels.appSnapshotRestored);
     } catch (error) {
       console.warn('Could not protect the current plan before restoring a recovery point', error);
-      showToast(language === 'es'
-        ? 'No se pudo proteger el plano actual. No se restauró el punto.'
-        : 'The current blueprint could not be protected. The recovery point was not restored.');
+      showToast(t.labels.appRecoveryPointProtectFailed);
     } finally {
       recoverySaveInProgressRef.current = false;
     }
@@ -604,9 +600,7 @@ export default function App() {
       storagePlacementsOverlap(moving, other),
     ));
     if (outside || overlapsExisting || overlapsWithinSelection) {
-      showToast(language === 'es'
-        ? 'No se puede mover la selección: un objeto quedaría fuera del plano o chocaría con otro.'
-        : 'Cannot move the selection: an item would leave the blueprint or overlap another item.');
+      showToast(t.labels.appMoveSelectionFailed);
       return false;
     }
 
@@ -708,9 +702,7 @@ export default function App() {
     setPasteTargetCell(null);
     setShowClipboardPasteHint(false);
     setIsPastePlacementMode(true);
-    showToast(language === 'es'
-      ? 'Mueve el cursor al plano y haz clic para pegar. Esc cancela.'
-      : 'Move the cursor over the blueprint and click to paste. Esc cancels.');
+    showToast(t.labels.appPasteHint);
   }, [clipboard, showToast, t.alerts.clipboardEmpty, language]);
 
   const handlePasteHoverCell = useCallback((cell: CellCoord | null) => {
@@ -722,11 +714,13 @@ export default function App() {
     const validation = validateClipboardPlacement(project, clipboard, destX, destY, plannerLayerStates, language);
     if (!validation.valid) {
       const parts: string[] = [];
-      if (validation.outsideBlueprint) parts.push(language === 'es' ? 'La copia se sale del plano.' : 'The copy extends beyond the blueprint.');
+      if (validation.outsideBlueprint) parts.push(t.labels.appCopyOutside);
       if (validation.conflicts.length > 0) {
         const names = validation.conflicts.slice(0, 2).join(', ');
-        const more = validation.conflicts.length > 2 ? (language === 'es' ? ` y ${validation.conflicts.length - 2} más` : ` and ${validation.conflicts.length - 2} more`) : '';
-        parts.push(language === 'es' ? `Espacio ocupado: ${names}${more}.` : `Occupied space: ${names}${more}.`);
+        const more = validation.conflicts.length > 2
+          ? formatTranslation(t.labels.appMore, { count: validation.conflicts.length - 2 })
+          : '';
+        parts.push(formatTranslation(t.labels.appOccupiedSpace, { names, more }));
       }
       showToast(parts.join(' '));
       return;
@@ -765,9 +759,10 @@ export default function App() {
     setPasteTargetCell(null);
     setShowClipboardPasteHint(false);
     const replacementNote = validation.overwrittenBlocks || validation.replacedFloors
-      ? language === 'es'
-        ? ` Se sustituyeron ${validation.overwrittenBlocks} bloques y ${validation.replacedFloors} suelos.`
-        : ` Replaced ${validation.overwrittenBlocks} blocks and ${validation.replacedFloors} floors.`
+      ? formatTranslation(t.labels.appReplacedContent, {
+        blocks: validation.overwrittenBlocks,
+        floors: validation.replacedFloors,
+      })
       : '';
     showToast(`${t.alerts.pasted}${replacementNote}`);
   }, [clipboard, project, plannerLayerStates, language, handleUpdateCells, handleSetSelectionBox, showToast, t.alerts.pasted]);
@@ -865,7 +860,7 @@ export default function App() {
       setSelectionTransformPreview(null);
       const message = axis === 'horizontal' ? t.mirror.duplicatedOppositeH : t.mirror.duplicatedOppositeV;
       showToast(skippedPlacements > 0
-        ? `${message} ${language === 'es' ? `Objetos añadidos: ${mirroredPlacements.length}; omitidos por espacio ocupado: ${skippedPlacements}.` : `Objects added: ${mirroredPlacements.length}; skipped because space is occupied: ${skippedPlacements}.`}`
+        ? `${message} ${formatTranslation(t.labels.appMirroredSummary, { added: mirroredPlacements.length, skipped: skippedPlacements })}`
         : message);
     },
     [
@@ -920,9 +915,7 @@ export default function App() {
         ),
       );
       if (hasOverlap) {
-        showToast(language === 'es'
-          ? 'No se volteó la selección: los objetos chocarían con otros elementos.'
-          : 'The selection was not flipped because objects would overlap other items.');
+        showToast(t.labels.appSelectionNotFlipped);
         return;
       }
       setSelectionTransformPreview(null);
@@ -1192,14 +1185,14 @@ export default function App() {
     if (!isPlannerLayerEditable(plannerLayerStates, itemLayer)) return false;
     const currentPlacements = project.storagePlacements ?? [];
     if (x + item.width > project.width || y + item.height > project.height) {
-      showToast(language === 'es' ? 'El objeto queda fuera del plano.' : 'The item would extend beyond the blueprint.');
+      showToast(t.labels.appItemOutside);
       return false;
     }
     const layer = item.layer ?? 'object';
     const candidate: StorageItemPlacement = { id: 'placement-candidate', itemId: item.id, x, y, width: item.width, height: item.height, layer };
     const overlaps = currentPlacements.some(existing => storagePlacementsOverlap(candidate, existing));
     if (overlaps) {
-      showToast(language === 'es' ? 'Ese espacio ya está ocupado por otro objeto.' : 'That space is occupied by another item.');
+      showToast(t.labels.appSpaceOccupied);
       return false;
     }
     const nextPlacements = [...currentPlacements, {
@@ -1220,7 +1213,7 @@ export default function App() {
       saveAutosave(updated);
       return updated;
     });
-    pushHistory(project.cells, `Colocar ${language === 'es' ? item.nameEs : item.nameEn} (${item.width}×${item.height})`, project.width, project.height, nextPlacements);
+    pushHistory(project.cells, `Colocar ${getLocalizedName(item, language)} (${item.width}×${item.height})`, project.width, project.height, nextPlacements);
     return true;
   }, [language, plannerLayerStates, project.cells, project.height, project.storagePlacements, project.width, pushHistory, showToast]);
 
@@ -1260,7 +1253,7 @@ export default function App() {
     const candidate = { ...moving, x, y };
     const overlaps = placements.some(item => item.id !== placementId && storagePlacementsOverlap(candidate, item));
     if (x < 0 || y < 0 || x + moving.width > project.width || y + moving.height > project.height || overlaps) {
-      showToast(language === 'es' ? 'No se puede mover: el espacio está fuera del plano u ocupado.' : 'Cannot move: the space is outside the blueprint or occupied.');
+      showToast(t.labels.appCannotMoveItem);
       return;
     }
     const nextPlacements = placements.map(item => item.id === placementId ? { ...item, x, y } : item);
@@ -1284,7 +1277,7 @@ export default function App() {
     const candidate = { ...current, width, height, rotation };
     const overlaps = placements.some(item => item.id !== placementId && storagePlacementsOverlap(candidate, item));
     if (current.x + width > project.width || current.y + height > project.height || overlaps) {
-      showToast(language === 'es' ? 'No se puede girar: el espacio está fuera del plano u ocupado.' : 'Cannot rotate: the space is outside the blueprint or occupied.');
+      showToast(t.labels.appCannotRotateItem);
       return;
     }
     const nextPlacements = placements.map(item => item.id === placementId ? {
@@ -1294,7 +1287,7 @@ export default function App() {
       rotation,
     } : item);
     setProject(prev => ({ ...prev, storagePlacements: nextPlacements, updatedAt: new Date().toISOString() }));
-    pushHistory(project.cells, language === 'es' ? `Girar objeto a ${rotation}°` : `Rotate item to ${rotation}°`, project.width, project.height, nextPlacements);
+    pushHistory(project.cells, formatTranslation(t.labels.appRotateObject, { rotation }), project.width, project.height, nextPlacements);
   }, [language, plannerLayerStates, project.cells, project.height, project.storagePlacements, project.width, pushHistory, showToast]);
 
   const handleRotateSelectedStorageItem = useCallback((direction: -1 | 1) => {
@@ -1338,9 +1331,7 @@ export default function App() {
       [...outsidePlacements, ...rotated.slice(index + 1)].some(other => storagePlacementsOverlap(item, other)),
     );
     if (outside || overlaps) {
-      showToast(language === 'es'
-        ? 'No se cambió la orientación: un objeto quedaría fuera del plano o chocaría con otro.'
-        : 'Orientation was not changed because an object would leave the blueprint or overlap another item.');
+      showToast(t.labels.appOrientationNotChanged);
       return;
     }
 
@@ -1353,13 +1344,14 @@ export default function App() {
     const nextPlacements = placements.map(item => rotatedById.get(item.id) ?? item);
     handleUpdateCells(
       project.cells,
-      language === 'es' ? `Cambiar orientación de ${changedCount} objetos` : `Change orientation of ${changedCount} objects`,
+      formatTranslation(t.labels.appChangeOrientation, { count: changedCount }),
       nextPlacements,
       project.floorTiles,
     );
-    showToast(language === 'es'
-      ? `Orientación actualizada para ${changedCount} ${changedCount === 1 ? 'objeto' : 'objetos'}.`
-      : `Updated orientation for ${changedCount} ${changedCount === 1 ? 'object' : 'objects'}.`);
+    showToast(formatTranslation(t.labels.appOrientationUpdated, {
+      count: changedCount,
+      objectWord: changedCount === 1 ? t.labels.appSingularObject : t.labels.appPluralObjects,
+    }));
   }, [selectionBox, project.storagePlacements, project.width, project.cells, project.floorTiles, plannerLayerStates, handleUpdateCells, language, showToast]);
 
   const handleChangeLightRadius = useCallback((placementId: string, lightRadius: number) => {
@@ -1429,7 +1421,7 @@ export default function App() {
           e.preventDefault();
           setIsPastePlacementMode(false);
           setPasteTargetCell(null);
-          showToast(language === 'es' ? 'Pegado cancelado.' : 'Paste cancelled.');
+          showToast(t.labels.appPasteCancelled);
           return;
         }
         handleClearSelection();

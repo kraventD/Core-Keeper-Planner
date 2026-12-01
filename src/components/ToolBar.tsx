@@ -161,10 +161,10 @@ export const ToolBar: React.FC<ToolBarProps> = ({
     },
     {
       id: 'place_storage',
-      name: language === 'es' ? 'Colocar objeto' : 'Place object',
+      name: t.labels.toolbarPlaceObject,
       icon: PackageOpen,
       shortcut: '',
-      tooltip: language === 'es' ? 'Coloca el objeto de almacenamiento seleccionado en el lienzo' : 'Place the selected storage item on the canvas',
+      tooltip: t.labels.toolbarPlaceObjectTooltip,
     },
     {
       id: 'annotation',
@@ -209,7 +209,7 @@ export const ToolBar: React.FC<ToolBarProps> = ({
       aria-label={t.toolbarAria}
     >
       <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
-        <button type="button" onClick={onToggleCatalog} title={language === 'es' ? 'Mostrar u ocultar catálogo' : 'Show or hide catalog'} aria-pressed={catalogOpen}
+        <button type="button" onClick={onToggleCatalog} title={t.labels.toolbarCatalogToggle} aria-pressed={catalogOpen}
           className={`mb-1 flex h-10 w-full items-center justify-center rounded-lg border transition ${catalogOpen ? 'border-cyan-400/50 bg-cyan-400/10 text-cyan-200' : 'border-transparent text-zinc-400 hover:bg-[#132039] hover:text-zinc-100'}`}>
           <BookOpen className="h-4 w-4" />
         </button>
@@ -246,8 +246,8 @@ export const ToolBar: React.FC<ToolBarProps> = ({
           <button
             type="button"
             onClick={() => setToolOptionsOpen(true)}
-            title={`${language === 'es' ? 'Mostrar opciones de' : 'Show options for'} ${t.tools[activeTool]}`}
-            aria-label={`${language === 'es' ? 'Mostrar opciones de' : 'Show options for'} ${t.tools[activeTool]}`}
+            title={`${t.labels.toolbarShowOptions} ${t.tools[activeTool]}`}
+            aria-label={`${t.labels.toolbarShowOptions} ${t.tools[activeTool]}`}
             aria-expanded={false}
             aria-controls="tool-options-panel"
             className={`absolute top-24 z-50 flex h-9 w-9 items-center justify-center rounded-xl border border-[#2b3d58] bg-[#0d1728] text-cyan-200 shadow-xl transition hover:border-cyan-400/50 hover:bg-[#132039] ${catalogOpen ? 'left-[calc(100%+308px)] xl:left-[calc(100%+348px)]' : 'left-[calc(100%+8px)]'}`}
@@ -259,26 +259,26 @@ export const ToolBar: React.FC<ToolBarProps> = ({
         {toolOptionsOpen && hasToolOptions && <div
           id="tool-options-panel"
           className={`absolute top-24 z-50 max-h-[calc(100%-112px)] w-64 overflow-y-auto rounded-xl border border-[#2b3d58] bg-[#0d1728] p-3 shadow-2xl ${catalogOpen ? 'left-[calc(100%+308px)] xl:left-[calc(100%+348px)]' : 'left-[calc(100%+8px)]'}`}
-          aria-label={language === 'es' ? 'Opciones de herramienta' : 'Tool options'}
+          aria-label={t.labels.toolbarToolOptions}
         >
           <div className="mb-2 flex items-start justify-between gap-2 border-b border-[#253751] pb-2">
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wide text-cyan-200">{language === 'es' ? 'Opciones de herramienta' : 'Tool options'}</div>
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-cyan-200">{t.labels.toolbarToolOptions}</div>
               <div className="mt-1 text-xs text-zinc-400">{t.tools[activeTool]}</div>
             </div>
-            <button type="button" onClick={() => setToolOptionsOpen(false)} className="rounded-md p-1 text-zinc-500 hover:bg-[#17243a] hover:text-zinc-100" aria-label={language === 'es' ? 'Ocultar opciones' : 'Hide options'}>
+            <button type="button" onClick={() => setToolOptionsOpen(false)} className="rounded-md p-1 text-zinc-500 hover:bg-[#17243a] hover:text-zinc-100" aria-label={t.labels.toolbarHideOptions}>
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
         {activeTool === 'rect_select' && (
           <div className="mt-3 space-y-2 border-t border-[#26354c] px-1 pt-3">
             <span className="mb-1.5 block text-[10px] font-semibold uppercase text-zinc-500">
-              {language === 'es' ? 'Contenido de la selección' : 'Selection contents'}
+              {t.labels.toolbarSelectionContents}
             </span>
             {([
-              { scope: 'all', label: language === 'es' ? 'Seleccionar todo' : 'Select all' },
-              { scope: 'floors', label: language === 'es' ? 'Solo suelos' : 'Floors only' },
-              { scope: 'objects', label: language === 'es' ? 'Solo objetos' : 'Objects only' },
+              { scope: 'all', label: t.labels.toolbarSelectAll },
+              { scope: 'floors', label: t.labels.toolbarFloorsOnly },
+              { scope: 'objects', label: t.labels.toolbarObjectsOnly },
             ] as const).map(option => (
               <label
                 key={option.scope}
@@ -296,9 +296,7 @@ export const ToolBar: React.FC<ToolBarProps> = ({
               </label>
             ))}
             <p className="text-[10px] leading-relaxed text-zinc-500">
-              {language === 'es'
-                ? 'El contenido elegido se aplicará al copiar, mover o borrar la región.'
-                : 'The chosen contents will be used when copying, moving, or deleting the region.'}
+              {t.labels.toolbarSelectionDescription}
             </p>
           </div>
         )}

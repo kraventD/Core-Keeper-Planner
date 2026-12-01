@@ -19,7 +19,8 @@ import {
   ClipboardPasteValidation,
   Language,
 } from '../types/blueprint';
-import { Translations } from '../i18n/translations';
+import { formatTranslation, Translations } from '../i18n/translations';
+import { getLocalizedName } from '../i18n/localizedName';
 import { CORE_SPRITE_ITEM, STORAGE_ITEM_BY_ID, StorageItemDefinition } from '../utils/storageCatalog';
 import { StorageItemPlacement } from '../types/blueprint';
 import { GameSpriteEntry } from '../utils/gameSpriteCatalog';
@@ -728,7 +729,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
           }
 
           if (added.length > 0) {
-            const itemName = language === 'es' ? selectedStorageItem.nameEs : selectedStorageItem.nameEn;
+            const itemName = getLocalizedName(selectedStorageItem, language);
             onUpdateCells(project.cells, `Rellenar área con ${itemName}`, placements, project.floorTiles);
           }
           return;
@@ -1521,7 +1522,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
             ctx.font = 'bold 10px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(item.nameEn, itemX + itemW / 2, itemY + itemH / 2, Math.max(8, itemW - 6));
+            ctx.fillText(getLocalizedName(item, language), itemX + itemW / 2, itemY + itemH / 2, Math.max(8, itemW - 6));
             ctx.textAlign = 'start';
             ctx.textBaseline = 'alphabetic';
           }
@@ -1814,11 +1815,11 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
         if (currentCellSize >= 10) {
           const label = isMirrorCopy
             ? horizontal
-              ? (language === 'es' ? 'COPIA ESPEJO E ↔ O' : 'MIRROR COPY E ↔ W')
-              : (language === 'es' ? 'COPIA ESPEJO N ↕ S' : 'MIRROR COPY N ↕ S')
+              ? t.labels.canvasMirrorCopyEastWest
+              : t.labels.canvasMirrorCopyNorthSouth
             : horizontal
-              ? (language === 'es' ? 'VISTA PREVIA VOLTEO H' : 'FLIP PREVIEW H')
-              : (language === 'es' ? 'VISTA PREVIA VOLTEO V' : 'FLIP PREVIEW V');
+              ? t.labels.canvasFlipPreviewH
+              : t.labels.canvasFlipPreviewV;
           ctx.font = 'bold 10px sans-serif';
           const labelWidth = ctx.measureText(label).width + 12;
           const labelX = Math.max(bpX + 2, Math.min(previewX, bpX + bpW - labelWidth - 2));
@@ -1945,22 +1946,24 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
             });
           }).every(Boolean);
           const warnings: string[] = [];
-          if (!fits || !visualFits) warnings.push(language === 'es' ? 'Fuera del plano' : 'Outside blueprint');
+          if (!fits || !visualFits) warnings.push(t.labels.canvasOutsideBlueprint);
           if (blocked) {
             const blocker = collidingPlacements[0];
             const blockerDefinition = STORAGE_ITEM_BY_ID.get(blocker.itemId);
             const blockerName = blockerDefinition
-              ? (language === 'es' ? blockerDefinition.nameEs : blockerDefinition.nameEn)
-              : (language === 'es' ? 'objeto' : 'object');
+              ? getLocalizedName(blockerDefinition, language)
+              : t.labels.canvasObject;
             const collisionTile = collidingTiles[0];
-            warnings.push(language === 'es'
-              ? `Ocupado: ${blockerName} en ${collisionTile.x},${collisionTile.y}`
-              : `Occupied: ${blockerName} at ${collisionTile.x},${collisionTile.y}`);
+            warnings.push(formatTranslation(t.labels.canvasOccupied, {
+              name: blockerName,
+              x: collisionTile.x,
+              y: collisionTile.y,
+            }));
           }
-          if (!wallBacked) warnings.push(language === 'es' ? 'Necesita pared detrás' : 'Needs a wall behind');
+          if (!wallBacked) warnings.push(t.labels.canvasNeedsWall);
           const selectedLayerId = getStorageItemLayerId(previewItem, previewItem.layer);
-          if (!plannerLayerStates[selectedLayerId].visible) warnings.push(language === 'es' ? 'La capa está oculta' : 'Layer is hidden');
-          else if (!isPlannerLayerEditable(plannerLayerStates, selectedLayerId)) warnings.push(language === 'es' ? 'La capa está bloqueada' : 'Layer is locked');
+          if (!plannerLayerStates[selectedLayerId].visible) warnings.push(t.labels.canvasLayerHidden);
+          else if (!isPlannerLayerEditable(plannerLayerStates, selectedLayerId)) warnings.push(t.labels.canvasLayerLocked);
           const valid = warnings.length === 0;
           ctx.fillStyle = valid || (blocked && fits && visualFits && wallBacked)
             ? 'rgba(245, 158, 11, 0.20)'
@@ -2014,7 +2017,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
           ctx.strokeRect(x, y, w, h);
           ctx.setLineDash([]);
           ctx.font = 'bold 11px monospace';
-          const badge = `${language === 'es' ? 'Huella' : 'Footprint'} ${itemWidth}×${itemHeight} · ${language === 'es' ? 'Altura' : 'Height'} ${visualHeightTiles.toFixed(1)} t`;
+          const badge = `${t.labels.canvasFootprint} ${itemWidth}×${itemHeight} · ${t.labels.canvasHeight} ${visualHeightTiles.toFixed(1)} t`;
           ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
           ctx.fillRect(x, y - 20, ctx.measureText(badge).width + 12, 18);
           ctx.fillStyle = valid ? '#fbbf24' : '#fca5a5';
@@ -2286,19 +2289,19 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
         ? ['pencil', 'line', 'rectangle', 'circle', 'fill']
         : [];
   const activeTargetName = activeObjectItem
-    ? (language === 'es' ? activeObjectItem.nameEs : activeObjectItem.nameEn)
+    ? getLocalizedName(activeObjectItem, language)
     : activeFloorTile
-      ? (language === 'es' ? activeFloorTile.nameEs : activeFloorTile.nameEn)
+      ? getLocalizedName(activeFloorTile, language)
       : usesActiveColor
         ? getPaletteColorLabel(activeColor, t, language)
-        : (language === 'es' ? 'Selecciona un objeto en el catálogo' : 'Select an object from the catalog');
+        : t.labels.canvasSelectObject;
   const activeTargetKind = activeObjectItem
-    ? (language === 'es' ? 'Objeto listo para colocar' : 'Object ready to place')
+    ? t.labels.canvasObjectReady
     : activeFloorTile
-      ? (language === 'es' ? 'Suelo activo' : 'Active floor')
+      ? t.labels.canvasActiveFloor
       : usesActiveColor
-        ? (language === 'es' ? 'Color activo' : 'Active color')
-        : (language === 'es' ? 'Colocar objeto' : 'Place object');
+        ? t.labels.canvasActiveColor
+        : t.labels.canvasPlaceObject;
   const rotationToolbarWidth = 184;
   const canvasWidth = containerRef.current?.clientWidth ?? 800;
   const rotationToolbarLeft = placementForRotationControls
@@ -2392,7 +2395,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
           style={{ left: annotationToolbarLeft, top: annotationToolbarTop, width: annotationToolbarWidth }}
           onPointerDown={event => event.stopPropagation()}
           role="group"
-          aria-label={language === 'es' ? 'Acciones de nota' : 'Note actions'}
+          aria-label={t.labels.canvasNoteActions}
         >
           <span className="min-w-0 flex-1 truncate px-1 text-[10px] text-zinc-300" title={selectedAnnotation.text}>
             {selectedAnnotation.text}
@@ -2400,8 +2403,8 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
           <button
             type="button"
             onClick={() => onRotateAnnotation(selectedAnnotation.id)}
-            title={`${language === 'es' ? 'Girar nota 90°' : 'Rotate note 90°'} · ${(selectedAnnotation.rotation ?? 0) + 90 > 270 ? 0 : (selectedAnnotation.rotation ?? 0) + 90}°`}
-            aria-label={language === 'es' ? 'Girar nota 90 grados' : 'Rotate note 90 degrees'}
+            title={`${t.labels.canvasRotateNote} · ${(selectedAnnotation.rotation ?? 0) + 90 > 270 ? 0 : (selectedAnnotation.rotation ?? 0) + 90}°`}
+            aria-label={t.labels.canvasRotateNoteAria}
             className="flex h-7 shrink-0 items-center justify-center rounded-md border border-amber-500/30 px-2 text-amber-200 transition hover:bg-amber-500/15"
           >
             <RotateCw className="h-3 w-3" />
@@ -2409,12 +2412,12 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
           <button
             type="button"
             onClick={() => setAnnotationEditor({ mode: 'edit', annotationId: selectedAnnotation.id, x: selectedAnnotation.x, y: selectedAnnotation.y, text: selectedAnnotation.text })}
-            title={language === 'es' ? 'Editar nota' : 'Edit note'}
-            aria-label={language === 'es' ? 'Editar nota' : 'Edit note'}
+            title={t.labels.canvasEditNote}
+            aria-label={t.labels.canvasEditNote}
             className="flex h-7 shrink-0 items-center gap-1 rounded-md border border-cyan-500/30 px-2 text-[10px] font-medium text-cyan-100 transition hover:bg-cyan-500/15"
           >
             <Pencil className="h-3 w-3" />
-            {language === 'es' ? 'Editar' : 'Edit'}
+            {t.labels.canvasEdit}
           </button>
           <button
             type="button"
@@ -2422,12 +2425,12 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
               onDeleteAnnotation(selectedAnnotation.id);
               setSelectedAnnotationId(null);
             }}
-            title={language === 'es' ? 'Eliminar nota' : 'Delete note'}
-            aria-label={language === 'es' ? 'Eliminar nota' : 'Delete note'}
+            title={t.labels.canvasDeleteNote}
+            aria-label={t.labels.canvasDeleteNote}
             className="flex h-7 shrink-0 items-center gap-1 rounded-md border border-red-500/30 px-2 text-[10px] font-medium text-red-200 transition hover:bg-red-500/15"
           >
             <Trash2 className="h-3 w-3" />
-            {language === 'es' ? 'Borrar' : 'Delete'}
+            {t.labels.canvasDelete}
           </button>
         </div>
       )}
@@ -2444,11 +2447,11 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
           >
             <h2 id="annotation-editor-title" className="mb-3 text-sm font-semibold text-cyan-100">
               {annotationEditor.mode === 'add'
-                ? (language === 'es' ? 'Nueva nota' : 'New note')
-                : (language === 'es' ? 'Editar nota' : 'Edit note')}
+                ? t.labels.canvasNewNote
+                : t.labels.canvasEditNote}
             </h2>
             <label className="mb-1 block text-xs text-zinc-400" htmlFor="annotation-editor-text">
-              {language === 'es' ? 'Texto de la nota' : 'Note text'}
+              {t.labels.canvasNoteText}
             </label>
             <textarea
               ref={annotationTextareaRef}
@@ -2462,7 +2465,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
                 if (event.key === 'Escape') setAnnotationEditor(null);
                 if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) saveAnnotationEditor();
               }}
-              placeholder={language === 'es' ? 'Escribe una nota para este plano…' : 'Write a note for this blueprint…'}
+              placeholder={t.labels.canvasNotePlaceholder}
               className="w-full resize-y rounded-lg border border-[#2b3d58] bg-[#080f1c] px-3 py-2 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-cyan-400/70"
             />
             <div className="mt-3 flex justify-end gap-2">
@@ -2471,7 +2474,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
                 onClick={() => setAnnotationEditor(null)}
                 className="rounded-lg border border-[#2b3d58] px-3 py-1.5 text-xs text-zinc-300 transition hover:bg-white/5"
               >
-                {language === 'es' ? 'Cancelar' : 'Cancel'}
+                {t.labels.canvasCancel}
               </button>
               <button
                 type="button"
@@ -2479,10 +2482,10 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
                 onClick={saveAnnotationEditor}
                 className="rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-3 py-1.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-400/25 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {language === 'es' ? 'Guardar nota' : 'Save note'}
+                {t.labels.canvasSaveNote}
               </button>
             </div>
-            <p className="mt-2 text-right text-[10px] text-zinc-500">Ctrl+Enter · {language === 'es' ? 'guardar' : 'save'}</p>
+            <p className="mt-2 text-right text-[10px] text-zinc-500">Ctrl+Enter · {t.labels.canvasSave}</p>
           </section>
         </div>
       )}
@@ -2517,23 +2520,19 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
         <div className="font-semibold">
           {pastePreviewValidation?.valid === false
             ? pastePreviewValidation.outsideBlueprint
-              ? (language === 'es' ? 'La copia se sale del plano' : 'Copy extends beyond the blueprint')
+              ? t.labels.canvasCopyOutside
               : pastePreviewValidation.conflictingBoxes.length > 0
-                ? language === 'es'
-                  ? `${pastePreviewValidation.conflictingBoxes.length} objeto(s) ocupan este espacio`
-                  : `${pastePreviewValidation.conflictingBoxes.length} object(s) occupy this space`
-                : (language === 'es' ? 'No se puede pegar con las capas actuales' : 'Cannot paste with the current layers')
+                ? formatTranslation(t.labels.canvasPasteConflict, { count: pastePreviewValidation.conflictingBoxes.length })
+                : t.labels.canvasCannotPasteLayers
             : pastePreviewValidation && (pastePreviewValidation.overwrittenBlocks > 0 || pastePreviewValidation.replacedFloors > 0)
-              ? (language === 'es' ? 'El pegado reemplazará contenido' : 'Pasting will replace content')
-              : (language === 'es' ? 'Haz clic para pegar aquí' : 'Click to paste here')}
+              ? t.labels.canvasPasteReplaces
+              : t.labels.canvasClickPaste}
         </div>
         {pastePreviewValidation?.conflicts.length ? <div className="mt-0.5">{pastePreviewValidation.conflicts.slice(0, 2).join(', ')}{pastePreviewValidation.conflicts.length > 2 ? ` +${pastePreviewValidation.conflicts.length - 2}` : ''}</div> : null}
         {pastePreviewValidation && pastePreviewValidation.valid && (pastePreviewValidation.overwrittenBlocks > 0 || pastePreviewValidation.replacedFloors > 0) && <div className="mt-0.5">
-          {language === 'es'
-            ? `${pastePreviewValidation.overwrittenBlocks} bloques · ${pastePreviewValidation.replacedFloors} suelos`
-            : `${pastePreviewValidation.overwrittenBlocks} blocks · ${pastePreviewValidation.replacedFloors} floors`}
+          {`${pastePreviewValidation.overwrittenBlocks} ${t.labels.canvasBlocks} · ${pastePreviewValidation.replacedFloors} ${t.labels.canvasFloors}`}
         </div>}
-        <div className="mt-1 text-[9px] opacity-70">Esc · {language === 'es' ? 'cancelar' : 'cancel'}</div>
+        <div className="mt-1 text-[9px] opacity-70">Esc · {t.labels.canvasCancel.toLocaleLowerCase(language)}</div>
       </div>}
 
       {/* Active material and contextual tools, beside canvas navigation */}
@@ -2552,13 +2551,13 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
               <div className="max-w-48 truncate text-xs font-medium text-zinc-100" title={activeTargetName}>{activeTargetName}</div>
               <div className="text-[9px] font-mono text-zinc-500">
                 {activeObjectItem || activeFloorTile
-                  ? `${(activeObjectItem ?? activeFloorTile)!.width}×${(activeObjectItem ?? activeFloorTile)!.height} ${language === 'es' ? 'casillas' : 'tiles'}`
+                  ? `${(activeObjectItem ?? activeFloorTile)!.width}×${(activeObjectItem ?? activeFloorTile)!.height} ${t.labels.canvasTiles}`
                   : usesActiveColor ? activeColor.hex : ''}
               </div>
             </div>
           </div>
           {applicableTools.length > 0 && <div className="flex items-center gap-2 border-l border-[#2b3d58] pl-3">
-            <span className="shrink-0 text-[9px] text-zinc-500">{language === 'es' ? 'Se usa con' : 'Use with'}</span>
+            <span className="shrink-0 text-[9px] text-zinc-500">{t.labels.canvasUseWith}</span>
             <div className="flex items-center gap-1">
               {CONTEXT_TOOL_ICONS.filter(({ tool }) => applicableTools.includes(tool)).map(({ tool, icon: Icon }) => {
                 const toolName = t.tools[tool];
@@ -2569,7 +2568,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
                     type="button"
                     onClick={() => onSelectTool(tool)}
                     title={toolName}
-                    aria-label={`${language === 'es' ? 'Activar' : 'Activate'} ${toolName}`}
+                    aria-label={`${t.labels.canvasActivate} ${toolName}`}
                     aria-pressed={isActive}
                     className={`flex h-7 w-7 items-center justify-center rounded-md border transition ${isActive ? 'border-amber-400/60 bg-amber-400/15 text-amber-200' : 'border-transparent text-zinc-400 hover:border-cyan-400/40 hover:bg-cyan-400/10 hover:text-cyan-100'}`}
                   >
@@ -2657,13 +2656,13 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
       {showClipboardPasteHint && !pastePlacementMode && clipboard && (
         <div className="absolute bottom-[4.5rem] left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-cyan-400/40 bg-[#0d1728]/95 px-3 py-2 text-xs font-medium text-cyan-100 shadow-lg backdrop-blur-md">
           <span className="whitespace-nowrap">
-            {language === 'es' ? 'Haz clic en Pegar para ver la previsualización' : 'Click Paste to see the preview'}
+            {t.labels.canvasPastePreviewHint}
           </span>
           <button
             type="button"
             onClick={onDismissClipboardPasteHint}
-            aria-label={language === 'es' ? 'Cerrar aviso' : 'Dismiss hint'}
-            title={language === 'es' ? 'Cerrar' : 'Close'}
+            aria-label={t.labels.canvasDismissHint}
+            title={t.labels.canvasClose}
             className="rounded px-1 text-cyan-200/70 hover:bg-white/10 hover:text-white"
           >
             ×
@@ -2709,7 +2708,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
             <Grid2X2 className="h-3.5 w-3.5" />
             <span>{t.showGrid}</span>
           </button>
-          <span className="border-l border-[#2b3d58] pl-2 text-[10px] uppercase tracking-wide text-cyan-200">{language === 'es' ? 'Plano' : 'Blueprint'}</span>
+          <span className="border-l border-[#2b3d58] pl-2 text-[10px] uppercase tracking-wide text-cyan-200">{t.labels.canvasBlueprint}</span>
         </div>
       </div>
     </div>
