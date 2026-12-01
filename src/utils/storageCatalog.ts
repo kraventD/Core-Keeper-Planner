@@ -1,4 +1,5 @@
 import { publicAssetUrl } from './publicAssetUrl';
+import { translateCatalogNameToPortuguese } from '../i18n/catalogPortuguese';
 
 export type StorageCategory = 'chest' | 'table' | 'pedestal' | 'pet' | 'bed' | 'chair' | 'terrarium' | 'aquarium' | 'other' | 'station' | 'mechanism' | 'rail' | 'door' | 'gate' | 'wall' | 'wall_decoration' | 'floor' | 'bridge' | 'fence' | 'light' | 'nature';
 
@@ -11,6 +12,7 @@ export interface StorageItemDefinition {
   id: string;
   nameEn: string;
   nameEs: string;
+  namePt: string;
   category: StorageCategory;
   width: number;
   height: number;
@@ -32,6 +34,7 @@ export interface StorageItemDefinition {
 }
 
 type ItemSeed = [id: string, en: string, es: string, category: StorageCategory, width: number, height: number, estimated?: boolean];
+type StorageItemInput = Omit<StorageItemDefinition, 'namePt'> & { namePt?: string };
 
 const seeds: ItemSeed[] = [
   // The Storage items page states that single-wide chests are 1×1 tiles.
@@ -301,15 +304,16 @@ const wikiPlacedSpriteById: Partial<Record<string, string>> = {
   'woof-cabin': '/object-sprites/placed-woof-cabin.png',
 };
 
-const withWikiPlacedSprite = (item: StorageItemDefinition): StorageItemDefinition => {
+const withWikiPlacedSprite = (item: StorageItemInput): StorageItemInput => {
   const placementImageUrl = wikiPlacedSpriteById[item.id];
   return placementImageUrl
     ? { ...item, placementImageUrl, renderAtNativeScale: true }
     : item;
 };
 
-const withPublicAssetUrls = (item: StorageItemDefinition): StorageItemDefinition => ({
+const withPublicAssetUrls = (item: StorageItemInput): StorageItemDefinition => ({
   ...item,
+  namePt: item.namePt ?? translateCatalogNameToPortuguese(item.nameEs),
   imageUrl: publicAssetUrl(item.imageUrl),
   ...(item.placementImageUrl ? { placementImageUrl: publicAssetUrl(item.placementImageUrl) } : {}),
 });
@@ -337,7 +341,7 @@ export const CORE_SPRITE_ITEM: StorageItemDefinition = withPublicAssetUrls({
   occupiedTiles: coreOccupiedTiles,
 });
 
-const additionalStorageItems: StorageItemDefinition[] = [
+const additionalStorageItems: StorageItemInput[] = [
   { id: 'plain-chest', nameEn: 'Plain Chest', nameEs: 'Cofre sencillo', category: 'chest', width: 1, height: 1, imageUrl: '/storage-items/plain-chest.png', color: '#9c7046', estimatedSize: true },
   { id: 'relucite-chest', nameEn: 'Relucite Chest', nameEs: 'Cofre de relucita', category: 'chest', width: 1, height: 1, imageUrl: '/storage-items/relucite-chest.png', spriteId: 'lootsprite_reluciteChest' },
   { id: 'locked-relucite-chest', nameEn: 'Locked Relucite Chest', nameEs: 'Cofre de relucita cerrado', category: 'chest', width: 1, height: 1, imageUrl: '/storage-items/locked-relucite-chest.png', spriteId: 'lootsprite_reluciteChestLocked' },
@@ -395,7 +399,7 @@ export const STORAGE_ITEMS: StorageItemDefinition[] = [
 ].map(withPublicAssetUrls);
 
 // Buildable wall segments and bridges. Wall pieces use flat colors in the planner.
-const structureItems: StorageItemDefinition[] = [
+const structureItems: StorageItemInput[] = [
   { id: 'wood-wall', nameEn: 'Wood Wall', nameEs: 'Pared de madera', category: 'wall', layer: 'wall', width: 1, height: 1, imageUrl: '', color: '#946933' },
   { id: 'stone-bricks-wall', nameEn: 'Stone Bricks Wall', nameEs: 'Pared de ladrillos de piedra', category: 'wall', layer: 'wall', width: 1, height: 1, imageUrl: '', color: '#6a6c72' },
   { id: 'scarlet-wall', nameEn: 'Scarlet Wall', nameEs: 'Pared escarlata', category: 'wall', layer: 'wall', width: 1, height: 1, imageUrl: '', color: '#902613' },
@@ -510,7 +514,7 @@ const structureItems: StorageItemDefinition[] = [
 export const STRUCTURE_ITEMS: StorageItemDefinition[] = structureItems.map(withPublicAssetUrls);
 
 // Additional buildable furniture, stations and mechanisms. Wiki footprints are checked against each item's Placeable field when present.
-const functionalItemDefinitions: StorageItemDefinition[] = [
+const functionalItemDefinitions: StorageItemInput[] = [
   { id: 'basic-workbench', nameEn: 'Basic Workbench', nameEs: 'Banco de trabajo básico', category: 'station', width: 1, height: 1, imageUrl: '/storage-items/basic-workbench.png', color: '#a47a4f' },
   { id: 'copper-workbench', nameEn: 'Copper Workbench', nameEs: 'Banco de trabajo de cobre', category: 'station', width: 1, height: 1, imageUrl: '/storage-items/copper-workbench.png', color: '#b8764e' },
   { id: 'tin-workbench', nameEn: 'Tin Workbench', nameEs: 'Banco de trabajo de estaño', category: 'station', width: 1, height: 1, imageUrl: '/storage-items/tin-workbench.png', color: '#87969a' },
