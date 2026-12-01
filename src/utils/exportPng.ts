@@ -4,6 +4,9 @@ import { getCanonicalCellColorId, getDoorCellOrientation } from './doorCells';
 import { STORAGE_ITEM_BY_ID, StorageItemDefinition } from './storageCatalog';
 import { GameSpriteEntry, loadGameSpriteCatalog } from './gameSpriteCatalog';
 import { FLOOR_ITEM_BY_ID } from './floorCatalog';
+import { translations } from '../i18n/translations';
+import { getLocalizedName } from '../i18n/localizedName';
+import { getPaletteColorLabel } from './palette';
 
 export interface ExportOptions {
   cellSize: number; // e.g. 16, 24, 32, 48
@@ -198,6 +201,7 @@ export async function exportBlueprintToPng(
 ): Promise<string> {
   const { width, height, cells, palette } = project;
   const { cellSize, showGrid, background, includeLegend, fileName, language } = options;
+  const t = translations[language];
   const placements = (project.storagePlacements ?? [])
     .map(placement => ({ placement, item: STORAGE_ITEM_BY_ID.get(placement.itemId) }))
     .filter((entry): entry is { placement: StorageItemPlacement; item: StorageItemDefinition } => Boolean(entry.item))
@@ -332,10 +336,10 @@ export async function exportBlueprintToPng(
 
   ctx.fillStyle = textMain;
   ctx.font = 'bold 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  ctx.fillText(project.name || 'Core Keeper Blueprint', startX, padding + 24);
+  ctx.fillText(project.name || t.imageExport.blueprint, startX, padding + 24);
   ctx.fillStyle = textSub;
   ctx.font = '13px monospace';
-  ctx.fillText(`${width} × ${height} ${width * height} cells • 1:1 Scale`, startX, padding + 44);
+  ctx.fillText(`${width} × ${height} ${width * height} ${t.imageExport.tiles} • ${t.imageExport.scale}`, startX, padding + 44);
 
   if (background !== 'transparent') {
     ctx.fillStyle = background === 'light' ? '#ffffff' : '#18191f';
@@ -439,7 +443,7 @@ export async function exportBlueprintToPng(
     };
 
     if (colorRows > 0) {
-      drawHeading(language === 'es' ? 'LEYENDA DE COLORES' : 'COLOR LEGEND');
+      drawHeading(t.imageExport.colorLegend);
       const colorColumnsCount = Math.max(1, Math.floor(Math.max(gridPixelWidth, colorItemWidth) / colorItemWidth));
       activeColorsUsed.forEach((item, index) => {
         const col = index % colorColumnsCount;
@@ -452,7 +456,7 @@ export async function exportBlueprintToPng(
         ctx.strokeRect(itemX, itemY, 18, 18);
         ctx.fillStyle = textMain;
         ctx.font = '13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        const colorName = language === 'en' ? item.nameEn ?? item.name : item.nameEs ?? item.name;
+        const colorName = getPaletteColorLabel(item, t, language);
         ctx.fillText(colorName, itemX + 26, itemY + 14, colorItemWidth - 30);
       });
       sectionY += 36 + colorRows * 28;
@@ -460,7 +464,7 @@ export async function exportBlueprintToPng(
 
     if (floorRows > 0) {
       if (sectionY > gridEndY + 28) sectionY += 16;
-      drawHeading(language === 'es' ? 'LEYENDA DE SUELOS' : 'FLOOR LEGEND');
+      drawHeading(t.imageExport.floorLegend);
       usedFloors.forEach(({ item, count }, index) => {
         const col = index % objectColumns;
         const row = Math.floor(index / objectColumns);
@@ -475,17 +479,17 @@ export async function exportBlueprintToPng(
         if (image) { ctx.imageSmoothingEnabled = false; ctx.drawImage(image, itemX, itemY, thumbSize, thumbSize); }
         ctx.fillStyle = textMain;
         ctx.font = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        ctx.fillText(language === 'es' ? item.nameEs : item.nameEn, itemX + 36, itemY + 12, objectItemWidth - 44);
+        ctx.fillText(getLocalizedName(item, language), itemX + 36, itemY + 12, objectItemWidth - 44);
         ctx.fillStyle = textSub;
         ctx.font = '10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        ctx.fillText(`1×1 ${language === 'es' ? 'tiles' : 'tiles'} · ${count} ${language === 'es' ? 'colocados' : 'placed'}`, itemX + 36, itemY + 25, objectItemWidth - 44);
+        ctx.fillText(`1×1 ${t.imageExport.tiles} · ${count} ${t.imageExport.placed}`, itemX + 36, itemY + 25, objectItemWidth - 44);
       });
       sectionY += 36 + floorRows * 38;
     }
 
     if (objectRows > 0) {
       if (sectionY > gridEndY + 28) sectionY += 16;
-      drawHeading(language === 'es' ? 'LEYENDA DE OBJETOS' : 'OBJECT LEGEND');
+      drawHeading(t.imageExport.objectLegend);
       const entries = [...usedObjectTypes.values()];
       entries.forEach(({ entry, count }, index) => {
         const col = index % objectColumns;
@@ -498,8 +502,8 @@ export async function exportBlueprintToPng(
         ctx.strokeStyle = 'rgba(127, 127, 127, 0.45)';
         ctx.strokeRect(itemX, itemY, thumbSize, thumbSize);
         drawLegendThumbnail(ctx, entry, itemX, itemY, thumbSize);
-        const name = language === 'es' ? entry.item.nameEs : entry.item.nameEn;
-        const footprint = `${entry.item.width}×${entry.item.height} ${language === 'es' ? 'tiles' : 'tiles'} · ×${count}`;
+        const name = getLocalizedName(entry.item, language);
+        const footprint = `${entry.item.width}×${entry.item.height} ${t.imageExport.tiles} · ×${count}`;
         ctx.fillStyle = textMain;
         ctx.font = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
         ctx.fillText(name, itemX + 36, itemY + 12, objectItemWidth - 44);

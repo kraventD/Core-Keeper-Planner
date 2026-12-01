@@ -7,6 +7,8 @@ import { GameSpriteEntry } from '../../utils/gameSpriteCatalog';
 import { GameSpriteThumbnail } from '../GameSpriteThumbnail';
 import { ALL_FLOOR_ITEMS } from '../../utils/floorCatalog';
 import { getStorageItemLayerId } from '../../utils/plannerLayers';
+import { getAlternateName, getLocalizedName } from '../../i18n/localizedName';
+import { translations } from '../../i18n/translations';
 
 const PLACEABLE_ITEMS = [
   ...STORAGE_ITEMS.filter(item => item.category !== 'nature'),
@@ -61,7 +63,8 @@ export const BlockPaletteModal: React.FC<BlockPaletteModalProps> = ({
       return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
     } catch { return []; }
   });
-  const isSpanish = language === 'es';
+  const t = translations[language];
+  const labels = t.labels;
   const toggleFavorite = (id: string) => setFavorites(previous => {
     const next = previous.includes(id) ? previous.filter(value => value !== id) : [...previous, id];
     try { localStorage.setItem('ck_catalog_favorites', JSON.stringify(next)); } catch { /* Favorites still work for this session. */ }
@@ -73,7 +76,7 @@ export const BlockPaletteModal: React.FC<BlockPaletteModalProps> = ({
     const normalizedQuery = query.trim().toLocaleLowerCase();
     return BLOCK_CATALOG.filter(block =>
       (!favoritesOnly || hasFavorite(`block:${block.id}`)) &&
-      (!normalizedQuery || `${block.nameEn} ${block.nameEs}`.toLocaleLowerCase().includes(normalizedQuery)),
+      (!normalizedQuery || `${block.nameEn} ${block.nameEs} ${block.namePt}`.toLocaleLowerCase().includes(normalizedQuery)),
     );
   }, [favorites, favoritesOnly, query]);
   const filteredStorageItems = useMemo(() => {
@@ -83,7 +86,7 @@ export const BlockPaletteModal: React.FC<BlockPaletteModalProps> = ({
       (sizeFilter === 'all' || `${item.width}x${item.height}` === sizeFilter) &&
       (layerFilter === 'all' || getStorageItemLayerId(item, item.layer) === layerFilter) &&
       (!favoritesOnly || hasFavorite(`item:${item.id}`)) &&
-      (!normalizedQuery || `${item.nameEn} ${item.nameEs} ${item.width}x${item.height} ${item.width}×${item.height}`.toLocaleLowerCase().includes(normalizedQuery)),
+      (!normalizedQuery || `${item.nameEn} ${item.nameEs} ${item.namePt} ${item.width}x${item.height} ${item.width}×${item.height}`.toLocaleLowerCase().includes(normalizedQuery)),
     );
   }, [categoryFilter, favorites, favoritesOnly, layerFilter, query, sizeFilter]);
   const filteredNatureItems = useMemo(() => {
@@ -93,7 +96,7 @@ export const BlockPaletteModal: React.FC<BlockPaletteModalProps> = ({
       (sizeFilter === 'all' || `${item.width}x${item.height}` === sizeFilter) &&
       (layerFilter === 'all' || getStorageItemLayerId(item, item.layer) === layerFilter) &&
       (!favoritesOnly || hasFavorite(`item:${item.id}`)) &&
-      (!normalizedQuery || `${item.nameEn} ${item.nameEs} ${item.width}x${item.height} ${item.width}×${item.height}`.toLocaleLowerCase().includes(normalizedQuery)),
+      (!normalizedQuery || `${item.nameEn} ${item.nameEs} ${item.namePt} ${item.width}x${item.height} ${item.width}×${item.height}`.toLocaleLowerCase().includes(normalizedQuery)),
     );
   }, [favorites, favoritesOnly, layerFilter, natureTypeFilter, query, sizeFilter]);
   const filteredFloors = useMemo(() => {
@@ -101,7 +104,7 @@ export const BlockPaletteModal: React.FC<BlockPaletteModalProps> = ({
     return ALL_FLOOR_ITEMS.filter(item =>
       (floorTypeFilter === 'all' || (floorTypeFilter === 'rugs' ? item.layer === 'object' : item.layer !== 'object')) &&
       (!favoritesOnly || hasFavorite(`item:${item.id}`)) &&
-      (!normalizedQuery || `${item.nameEn} ${item.nameEs}`.toLocaleLowerCase().includes(normalizedQuery)),
+      (!normalizedQuery || `${item.nameEn} ${item.nameEs} ${item.namePt}`.toLocaleLowerCase().includes(normalizedQuery)),
     );
   }, [favorites, favoritesOnly, floorTypeFilter, query]);
   const sizeOptions = useMemo(() => [...new Set([...PLACEABLE_ITEMS, ...[...STORAGE_ITEMS, ...FUNCTIONAL_ITEMS, ...STRUCTURE_ITEMS].filter(item => item.category === 'nature')].map(item => `${item.width}x${item.height}`))].sort((a, b) => {
@@ -120,31 +123,31 @@ export const BlockPaletteModal: React.FC<BlockPaletteModalProps> = ({
       <div className={docked ? 'flex min-h-0 h-full w-full flex-col overflow-hidden bg-[#0d1728]' : 'flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-[#0d1728] text-zinc-100 shadow-2xl'}>
         <div className="flex items-center justify-between border-b border-[#24334b] px-3 py-3">
           <div>
-            <h2 className="text-sm font-semibold tracking-wide">{isSpanish ? 'Catálogo' : 'Catalog'}</h2>
+            <h2 className="text-sm font-semibold tracking-wide">{labels.catalogTitle}</h2>
             <p className="mt-1 text-xs text-zinc-400">
               {section === 'storage'
-                ? (isSpanish ? 'Muebles, estaciones e iluminación' : 'Furniture, stations and lighting')
+                ? labels.catalogFurnitureDesc
                 : section === 'nature'
-                  ? (isSpanish ? 'Plantas, cultivos y árboles' : 'Plants, crops and trees')
+                  ? labels.catalogNatureDesc
                 : section === 'floors'
-                  ? (isSpanish ? 'Suelos, alfombras y tiles de terreno en una capa independiente' : 'Floors, rugs and terrain tiles on a separate layer')
-                  : (isSpanish ? 'Bloques, paredes, puentes, cercas y rieles como colores' : 'Blocks, walls, bridges, fences and rails as colors')}
-              <span className="ml-2 text-zinc-500">{section === 'floors' ? `${ALL_FLOOR_ITEMS.length} ${isSpanish ? 'suelos' : 'floors'}` : section === 'storage'
-                ? `${PLACEABLE_ITEMS.length} ${isSpanish ? 'objetos' : 'items'}`
-                : section === 'nature' ? `${[...STORAGE_ITEMS, ...FUNCTIONAL_ITEMS, ...STRUCTURE_ITEMS].filter(item => item.category === 'nature').length} ${isSpanish ? 'objetos' : 'items'}`
-                : `${BLOCK_CATALOG.length} ${isSpanish ? 'bloques' : 'blocks'}`}</span>
+                  ? labels.catalogFloorDesc
+                  : labels.catalogBlockDesc}
+              <span className="ml-2 text-zinc-500">{section === 'floors' ? `${ALL_FLOOR_ITEMS.length} ${labels.catalogFloorsCount}` : section === 'storage'
+                ? `${PLACEABLE_ITEMS.length} ${labels.catalogItemsCount}`
+                : section === 'nature' ? `${[...STORAGE_ITEMS, ...FUNCTIONAL_ITEMS, ...STRUCTURE_ITEMS].filter(item => item.category === 'nature').length} ${labels.catalogItemsCount}`
+                : `${BLOCK_CATALOG.length} ${labels.catalogBlocksCount}`}</span>
             </p>
           </div>
-          <button onClick={onClose} aria-label={isSpanish ? 'Cerrar' : 'Close'} className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white">
+          <button onClick={onClose} aria-label={labels.catalogClose} className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white">
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="grid grid-cols-2 border-b border-[#24334b] px-2 pt-2">
-          <button onClick={() => { setSection('blocks'); setCategoryFilter('all'); }} className={`border-b-2 px-1.5 pb-2 text-left text-[10px] font-medium ${section === 'blocks' ? 'border-amber-400 text-amber-300' : 'border-transparent text-zinc-500 hover:text-zinc-300'}`}>{isSpanish ? 'Bloques y colores' : 'Blocks and colors'}</button>
-          <button onClick={() => { setSection('floors'); setCategoryFilter('all'); }} className={`border-b-2 px-1.5 pb-2 text-left text-[10px] font-medium ${section === 'floors' ? 'border-amber-400 text-amber-300' : 'border-transparent text-zinc-500 hover:text-zinc-300'}`}>{isSpanish ? 'Suelos y alfombras' : 'Floors and rugs'}</button>
-          <button onClick={() => { setSection('storage'); setCategoryFilter('all'); }} className={`border-b-2 px-1.5 pb-2 text-left text-[10px] font-medium ${section === 'storage' ? 'border-amber-400 text-amber-300' : 'border-transparent text-zinc-500 hover:text-zinc-300'}`}>{isSpanish ? 'Muebles y estaciones' : 'Furniture and stations'}</button>
-          <button onClick={() => { setSection('nature'); setCategoryFilter('all'); }} className={`border-b-2 px-1.5 pb-2 text-left text-[10px] font-medium ${section === 'nature' ? 'border-amber-400 text-amber-300' : 'border-transparent text-zinc-500 hover:text-zinc-300'}`}>{isSpanish ? 'Plantas y árboles' : 'Plants and trees'}</button>
+          <button onClick={() => { setSection('blocks'); setCategoryFilter('all'); }} className={`border-b-2 px-1.5 pb-2 text-left text-[10px] font-medium ${section === 'blocks' ? 'border-amber-400 text-amber-300' : 'border-transparent text-zinc-500 hover:text-zinc-300'}`}>{labels.catalogBlocksTab}</button>
+          <button onClick={() => { setSection('floors'); setCategoryFilter('all'); }} className={`border-b-2 px-1.5 pb-2 text-left text-[10px] font-medium ${section === 'floors' ? 'border-amber-400 text-amber-300' : 'border-transparent text-zinc-500 hover:text-zinc-300'}`}>{labels.catalogFloorsTab}</button>
+          <button onClick={() => { setSection('storage'); setCategoryFilter('all'); }} className={`border-b-2 px-1.5 pb-2 text-left text-[10px] font-medium ${section === 'storage' ? 'border-amber-400 text-amber-300' : 'border-transparent text-zinc-500 hover:text-zinc-300'}`}>{labels.catalogStorageTab}</button>
+          <button onClick={() => { setSection('nature'); setCategoryFilter('all'); }} className={`border-b-2 px-1.5 pb-2 text-left text-[10px] font-medium ${section === 'nature' ? 'border-amber-400 text-amber-300' : 'border-transparent text-zinc-500 hover:text-zinc-300'}`}>{labels.catalogNatureTab}</button>
         </div>
 
         <div className="border-b border-[#24334b] p-3">
@@ -154,83 +157,84 @@ export const BlockPaletteModal: React.FC<BlockPaletteModalProps> = ({
               autoFocus
               value={query}
               onChange={event => setQuery(event.target.value)}
-              placeholder={section === 'floors' ? (isSpanish ? 'Buscar suelos, alfombras o terrenos…' : 'Search floors, rugs or ground…') : section === 'storage'
-                ? (isSpanish ? 'Buscar muebles, estaciones o luces…' : 'Search furniture, stations or lights…')
-                : section === 'nature' ? (isSpanish ? 'Buscar plantas, cultivos o árboles…' : 'Search plants, crops or trees…')
-                : (isSpanish ? 'Buscar bloques en español o inglés…' : 'Search blocks in English or Spanish…')}
+              placeholder={section === 'floors' ? labels.catalogSearchFloors : section === 'storage'
+                ? labels.catalogSearchStorage
+                : section === 'nature' ? labels.catalogSearchNature
+                : labels.catalogSearchBlocks}
               className="w-full bg-transparent text-sm text-zinc-100 outline-none placeholder:text-zinc-500"
             />
-            {query && <button onClick={() => setQuery('')} className="text-xs text-zinc-400 hover:text-white">{isSpanish ? 'Limpiar' : 'Clear'}</button>}
+            {query && <button onClick={() => setQuery('')} className="text-xs text-zinc-400 hover:text-white">{labels.catalogClear}</button>}
           </label>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => setFavoritesOnly(value => !value)}
               className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[10px] transition ${favoritesOnly ? 'border-amber-500/60 bg-amber-500/15 text-amber-200' : 'border-zinc-800 text-zinc-400 hover:border-zinc-600'}`}>
               <Star className={`h-3 w-3 ${favoritesOnly ? 'fill-amber-300 text-amber-300' : ''}`} />
-              {isSpanish ? 'Favoritos' : 'Favorites'} ({favorites.length})
+              {labels.catalogFavorites} ({favorites.length})
             </button>
             {section === 'floors' ? (
               <div className="flex flex-wrap gap-1.5">
                 {(['all', 'base', 'rugs'] as const).map(type => <button key={type} type="button" onClick={() => setFloorTypeFilter(type)}
                   className={`rounded-full border px-2.5 py-1.5 text-[10px] transition ${floorTypeFilter === type ? 'border-amber-500/60 bg-amber-500/15 text-amber-200' : 'border-zinc-800 text-zinc-500 hover:border-zinc-600'}`}>
-                  {type === 'all' ? (isSpanish ? 'Todos los tipos' : 'All types') : type === 'base' ? (isSpanish ? 'Suelos base' : 'Base floors') : (isSpanish ? 'Alfombras y tapetes' : 'Rugs and mats')}
+                  {type === 'all' ? labels.catalogAllTypes : type === 'base' ? labels.catalogBaseFloors : labels.catalogRugs}
                 </button>)}
               </div>
             ) : null}
             {section === 'nature' ? <div className="flex flex-wrap gap-1.5">
               {(['all', 'crops', 'trees', 'plants'] as const).map(type => <button key={type} type="button" onClick={() => setNatureTypeFilter(type)}
                 className={`rounded-full border px-2.5 py-1.5 text-[10px] transition ${natureTypeFilter === type ? 'border-amber-500/60 bg-amber-500/15 text-amber-200' : 'border-zinc-800 text-zinc-500 hover:border-zinc-600'}`}>
-                {type === 'all' ? (isSpanish ? 'Todos los tipos' : 'All types') : type === 'crops' ? (isSpanish ? 'Cultivos' : 'Crops') : type === 'trees' ? (isSpanish ? 'Árboles' : 'Trees') : (isSpanish ? 'Plantas' : 'Plants')}
+                {type === 'all' ? labels.catalogAllTypes : type === 'crops' ? labels.catalogCrops : type === 'trees' ? labels.catalogTrees : labels.catalogPlants}
               </button>)}
             </div> : null}
             {section === 'storage' || section === 'nature' ? <>
               <label className="flex items-center gap-1.5 text-[10px] text-zinc-400">
-                <SlidersHorizontal className="h-3 w-3" />{isSpanish ? 'Tamaño' : 'Size'}
+                <SlidersHorizontal className="h-3 w-3" />{labels.catalogSize}
                 <select value={sizeFilter} onChange={event => setSizeFilter(event.target.value)} className="rounded border border-zinc-700 bg-[#0f1014] px-2 py-1.5 text-zinc-200 outline-none focus:border-amber-500/70">
-                  <option value="all">{isSpanish ? 'Todos' : 'Any'}</option>
-                  {sizeOptions.map(size => <option key={size} value={size}>{size.replace('x', '×')} {isSpanish ? 'casillas' : 'tiles'}</option>)}
+                  <option value="all">{labels.catalogAnySize}</option>
+                  {sizeOptions.map(size => <option key={size} value={size}>{size.replace('x', '×')} {labels.catalogTiles}</option>)}
                 </select>
               </label>
               <label className="flex items-center gap-1.5 text-[10px] text-zinc-400">
-                {isSpanish ? 'Capa' : 'Layer'}
+                {labels.catalogLayer}
                 <select value={layerFilter} onChange={event => setLayerFilter(event.target.value)} className="rounded border border-zinc-700 bg-[#0f1014] px-2 py-1.5 text-zinc-200 outline-none focus:border-amber-500/70">
-                  <option value="all">{isSpanish ? 'Todas' : 'All'}</option>
-                  <option value="floors">{isSpanish ? 'Suelos' : 'Floors'}</option>
-                  <option value="walls">{isSpanish ? 'Paredes' : 'Walls'}</option>
-                  <option value="objects">{isSpanish ? 'Objetos' : 'Objects'}</option>
-                  <option value="wallDecorations">{isSpanish ? 'Decoración de pared' : 'Wall decorations'}</option>
+                  <option value="all">{labels.catalogAll}</option>
+                  <option value="floors">{labels.catalogFloors}</option>
+                  <option value="walls">{labels.catalogWall}</option>
+                  <option value="objects">{labels.catalogObjects}</option>
+                  <option value="wallDecorations">{labels.catalogWallDecorations}</option>
                 </select>
               </label>
             </> : null}
             {(query || categoryFilter !== 'all' || sizeFilter !== 'all' || layerFilter !== 'all' || floorTypeFilter !== 'all' || natureTypeFilter !== 'all' || favoritesOnly) &&
-              <button type="button" onClick={resetFilters} className="text-[10px] text-zinc-500 hover:text-zinc-200">{isSpanish ? 'Restablecer filtros' : 'Reset filters'}</button>}
+              <button type="button" onClick={resetFilters} className="text-[10px] text-zinc-500 hover:text-zinc-200">{labels.catalogReset}</button>}
           </div>
           {section === 'storage' && (() => {
             const availableCategories = new Set(PLACEABLE_ITEMS.map(item => item.category));
             const options = STORAGE_CATEGORY_ORDER.filter(category => availableCategories.has(category as typeof PLACEABLE_ITEMS[number]['category']));
-            const labelFor = (category: string) => ({
-              all: isSpanish ? 'Todo' : 'All',
-              chest: isSpanish ? 'Cofres' : 'Chests',
-              table: isSpanish ? 'Mesas' : 'Tables',
-              pedestal: isSpanish ? 'Pedestales' : 'Pedestals',
-              pet: isSpanish ? 'Mascotas' : 'Pets',
-              bed: isSpanish ? 'Camas' : 'Beds',
-              chair: isSpanish ? 'Sillas' : 'Chairs',
-              terrarium: 'Terrarios',
-              aquarium: 'Acuarios',
-              other: isSpanish ? 'Otros' : 'Other',
-              station: isSpanish ? 'Estaciones' : 'Stations',
-              mechanism: isSpanish ? 'Mecanismos' : 'Mechanisms',
-              nature: isSpanish ? 'Plantas y árboles' : 'Plants and trees',
-              door: isSpanish ? 'Puertas' : 'Doors',
-              gate: isSpanish ? 'Portones' : 'Gates',
-              wall: isSpanish ? 'Paredes' : 'Walls',
-              wall_decoration: isSpanish ? 'Decoración de pared' : 'Wall decorations',
-              floor: isSpanish ? 'Pisos' : 'Floors',
-              bridge: isSpanish ? 'Puentes' : 'Bridges',
-              rail: isSpanish ? 'Rieles' : 'Rails',
-              fence: isSpanish ? 'Cercas' : 'Fences',
-              light: isSpanish ? 'Luces' : 'Lights',
-            }[category] ?? category);
+            const categoryLabelKeys: Record<string, string> = {
+              all: 'catalogCategoryAll',
+              chest: 'catalogChests',
+              table: 'catalogTables',
+              pedestal: 'catalogPedestals',
+              pet: 'catalogPets',
+              bed: 'catalogBeds',
+              chair: 'catalogChairs',
+              terrarium: 'catalogTerrariums',
+              aquarium: 'catalogAquariums',
+              other: 'catalogOther',
+              station: 'catalogStations',
+              mechanism: 'catalogMechanisms',
+              nature: 'catalogPlants',
+              door: 'catalogDoors',
+              gate: 'catalogGates',
+              wall: 'catalogWall',
+              wall_decoration: 'catalogWallDecorations',
+              floor: 'catalogFloors',
+              bridge: 'catalogBridges',
+              rail: 'catalogRails',
+              fence: 'catalogFences',
+              light: 'catalogLights',
+            };
+            const labelFor = (category: string) => labels[categoryLabelKeys[category]] ?? category;
             return <div className="mt-3 flex flex-wrap gap-1.5">
               {['all', ...options].map(category => <button
                 key={category}
@@ -245,46 +249,46 @@ export const BlockPaletteModal: React.FC<BlockPaletteModalProps> = ({
           {section === 'floors' ? (
             filteredFloors.length ? <div className={`grid grid-cols-2 gap-2 ${docked ? '' : 'sm:grid-cols-4'}`}>
               {filteredFloors.map(item => <div key={item.id} className={`relative rounded-xl border p-3 transition ${selectedFloorItemId === item.id || selectedStorageItemId === item.id ? 'border-amber-400 bg-amber-500/10' : 'border-zinc-800 bg-[#1b1c22] hover:border-zinc-600'}`}>
-                <button type="button" onClick={() => toggleFavorite(`item:${item.id}`)} title={hasFavorite(`item:${item.id}`) ? (isSpanish ? 'Quitar de favoritos' : 'Remove from favorites') : (isSpanish ? 'Añadir a favoritos' : 'Add to favorites')} aria-label={`${hasFavorite(`item:${item.id}`) ? (isSpanish ? 'Quitar de favoritos' : 'Remove from favorites') : (isSpanish ? 'Añadir a favoritos' : 'Add to favorites')}: ${isSpanish ? item.nameEs : item.nameEn}`} className="absolute right-2 top-2 z-10 rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-amber-300">
+                <button type="button" onClick={() => toggleFavorite(`item:${item.id}`)} title={hasFavorite(`item:${item.id}`) ? labels.catalogRemoveFavorite : labels.catalogAddFavorite} aria-label={`${hasFavorite(`item:${item.id}`) ? labels.catalogRemoveFavorite : labels.catalogAddFavorite}: ${getLocalizedName(item, language)}`} className="absolute right-2 top-2 z-10 rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-amber-300">
                   <Star className={`h-4 w-4 ${hasFavorite(`item:${item.id}`) ? 'fill-amber-300 text-amber-300' : ''}`} />
                 </button>
                 <button type="button" onClick={() => { onSelectFloorItem?.(item); onClose(); }} className="flex min-h-32 w-full flex-col text-left">
-                  <span className="mb-2 flex h-16 w-full items-center justify-center rounded border border-zinc-800 bg-[#111216]"><img src={item.imageUrl} alt={isSpanish ? item.nameEs : item.nameEn} className="h-10 w-10 object-contain [image-rendering:pixelated]" /></span>
-                  <span className="text-xs font-semibold">{isSpanish ? item.nameEs : item.nameEn}</span><span className="mt-1 text-[10px] text-zinc-500">{isSpanish ? item.nameEn : item.nameEs}</span><span className="mt-auto pt-2 font-mono text-[10px] text-amber-200">1×1 tile</span>
+                  <span className="mb-2 flex h-16 w-full items-center justify-center rounded border border-zinc-800 bg-[#111216]"><img src={item.imageUrl} alt={getLocalizedName(item, language)} className="h-10 w-10 object-contain [image-rendering:pixelated]" /></span>
+                  <span className="text-xs font-semibold">{getLocalizedName(item, language)}</span>{getAlternateName(item, language) && <span className="mt-1 text-[10px] text-zinc-500">{getAlternateName(item, language)}</span>}<span className="mt-auto pt-2 font-mono text-[10px] text-amber-200">1×1 {labels.catalogTile}</span>
                 </button>
               </div>)}
-            </div> : <p className="py-10 text-center text-sm text-zinc-500">{isSpanish ? 'No se encontraron suelos.' : 'No floors found.'}</p>
+            </div> : <p className="py-10 text-center text-sm text-zinc-500">{labels.catalogNoFloors}</p>
           ) : section === 'storage' || section === 'nature' ? (
             (section === 'nature' ? filteredNatureItems : filteredStorageItems).length ? (
               <div className={`grid grid-cols-2 gap-2 ${docked ? '' : 'sm:grid-cols-3'}`}>
                 {(section === 'nature' ? filteredNatureItems : filteredStorageItems).map(item => (
                   <div key={item.id} className={`relative rounded-xl border p-3 transition ${selectedStorageItemId === item.id ? 'border-amber-400 bg-amber-500/10' : 'border-zinc-800 bg-[#1b1c22] hover:border-zinc-600 hover:bg-zinc-800/60'}`}>
-                    <button type="button" onClick={() => toggleFavorite(`item:${item.id}`)} title={hasFavorite(`item:${item.id}`) ? (isSpanish ? 'Quitar de favoritos' : 'Remove from favorites') : (isSpanish ? 'Añadir a favoritos' : 'Add to favorites')} aria-label={`${hasFavorite(`item:${item.id}`) ? (isSpanish ? 'Quitar de favoritos' : 'Remove from favorites') : (isSpanish ? 'Añadir a favoritos' : 'Add to favorites')}: ${isSpanish ? item.nameEs : item.nameEn}`} className="absolute right-2 top-2 z-10 rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-amber-300">
+                    <button type="button" onClick={() => toggleFavorite(`item:${item.id}`)} title={hasFavorite(`item:${item.id}`) ? labels.catalogRemoveFavorite : labels.catalogAddFavorite} aria-label={`${hasFavorite(`item:${item.id}`) ? labels.catalogRemoveFavorite : labels.catalogAddFavorite}: ${getLocalizedName(item, language)}`} className="absolute right-2 top-2 z-10 rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-amber-300">
                       <Star className={`h-4 w-4 ${hasFavorite(`item:${item.id}`) ? 'fill-amber-300 text-amber-300' : ''}`} />
                     </button>
-                    <button type="button" onClick={() => onSelectStorageItem(item)} className="group flex min-h-40 w-full flex-col text-left" title={`${isSpanish ? item.nameEs : item.nameEn}: ${item.width}×${item.height} tiles`}>
+                    <button type="button" onClick={() => onSelectStorageItem(item)} className="group flex min-h-40 w-full flex-col text-left" title={`${getLocalizedName(item, language)}: ${item.width}×${item.height} ${labels.catalogTiles}`}>
                       <div className="relative mb-2 flex h-20 w-full items-center justify-center rounded-lg border border-zinc-800 bg-[#111216] p-2">
                         <span data-image-fallback className="absolute hidden h-10 w-10 rounded border border-white/10" style={{ backgroundColor: item.color ?? '#64748b' }} />
                         {item.spriteId && gameSprites[item.spriteId]
-                          ? <GameSpriteThumbnail sprite={gameSprites[item.spriteId]} label={isSpanish ? item.nameEs : item.nameEn} fallbackColor={item.color} />
+                          ? <GameSpriteThumbnail sprite={gameSprites[item.spriteId]} label={getLocalizedName(item, language)} fallbackColor={item.color} />
                           : item.imageUrl
-                            ? <img src={item.imageUrl} alt={isSpanish ? item.nameEs : item.nameEn} loading="lazy" className="relative h-16 w-16 object-contain [image-rendering:pixelated]" onError={event => {
+                            ? <img src={item.imageUrl} alt={getLocalizedName(item, language)} loading="lazy" className="relative h-16 w-16 object-contain [image-rendering:pixelated]" onError={event => {
                                 event.currentTarget.style.display = 'none';
                                 (event.currentTarget.parentElement?.querySelector('[data-image-fallback]') as HTMLElement | null)?.classList.remove('hidden');
                               }} />
                             : <span className="h-10 w-10 rounded border border-white/10" style={{ backgroundColor: item.color ?? '#64748b' }} />}
                       </div>
-                      <span className="line-clamp-2 text-xs font-semibold">{isSpanish ? item.nameEs : item.nameEn}</span>
-                      <span className="mt-1 line-clamp-1 text-[10px] text-zinc-500">{isSpanish ? item.nameEn : item.nameEs}</span>
+                      <span className="line-clamp-2 text-xs font-semibold">{getLocalizedName(item, language)}</span>
+                      {getAlternateName(item, language) && <span className="mt-1 line-clamp-1 text-[10px] text-zinc-500">{getAlternateName(item, language)}</span>}
                       <span className="mt-auto flex items-center justify-between pt-2 text-[10px]">
-                        <span className="rounded bg-zinc-800 px-1.5 py-1 font-mono text-amber-200">{item.width}×{item.height} {isSpanish ? 'tiles' : 'tiles'}</span>
-                        {item.estimatedSize && <span className="text-amber-300">{isSpanish ? 'Tamaño estimado' : 'Estimated size'}</span>}
+                        <span className="rounded bg-zinc-800 px-1.5 py-1 font-mono text-amber-200">{item.width}×{item.height} {labels.catalogTiles}</span>
+                        {item.estimatedSize && <span className="text-amber-300">{labels.catalogEstimatedSize}</span>}
                       </span>
                     </button>
                   </div>
                 ))}
               </div>
-            ) : <p className="py-10 text-center text-sm text-zinc-500">{isSpanish ? 'No se encontraron objetos.' : 'No items found.'}</p>
+            ) : <p className="py-10 text-center text-sm text-zinc-500">{labels.catalogNoObjects}</p>
           ) : <>
           {filteredBlocks.length ? (
             <div className={`grid grid-cols-1 gap-2 ${docked ? '' : 'sm:grid-cols-2'}`}>
@@ -295,23 +299,23 @@ export const BlockPaletteModal: React.FC<BlockPaletteModalProps> = ({
                   ...(block.swatch ? [{
                     color: BLOCK_PALETTE.find(color => color.id === `color-${block.id}`)!,
                     label: block.category === 'wall'
-                      ? (isSpanish ? 'Pared' : 'Wall')
+                      ? labels.catalogWall
                       : block.category === 'bridge'
-                          ? (isSpanish ? 'Puente' : 'Bridge')
+                          ? labels.catalogBridges
                           : block.category === 'fence'
-                            ? (isSpanish ? 'Cerca' : 'Fence')
-                            : (isSpanish ? 'Riel' : 'Rail'),
+                            ? labels.catalogFences
+                            : labels.catalogRails,
                   }] : []),
-                  ...(wall ? [{ color: wall, label: isSpanish ? 'Pared' : 'Wall' }] : []),
+                  ...(wall ? [{ color: wall, label: labels.catalogWall }] : []),
                 ];
                 return (
                   <section key={block.id} className="rounded-xl border border-zinc-800 bg-[#1b1c22] p-3">
                     <div className="mb-3 flex items-start justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-semibold">{isSpanish ? block.nameEs : block.nameEn}</h3>
-                        <p className="mt-0.5 text-[11px] text-zinc-500">{isSpanish ? block.nameEn : block.nameEs}</p>
+                        <h3 className="text-sm font-semibold">{getLocalizedName(block, language)}</h3>
+                        {getAlternateName(block, language) && <p className="mt-0.5 text-[11px] text-zinc-500">{getAlternateName(block, language)}</p>}
                       </div>
-                      <button type="button" onClick={() => toggleFavorite(`block:${block.id}`)} title={hasFavorite(`block:${block.id}`) ? (isSpanish ? 'Quitar de favoritos' : 'Remove from favorites') : (isSpanish ? 'Añadir a favoritos' : 'Add to favorites')} aria-label={`${hasFavorite(`block:${block.id}`) ? (isSpanish ? 'Quitar de favoritos' : 'Remove from favorites') : (isSpanish ? 'Añadir a favoritos' : 'Add to favorites')}: ${isSpanish ? block.nameEs : block.nameEn}`} className="shrink-0 rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-amber-300">
+                      <button type="button" onClick={() => toggleFavorite(`block:${block.id}`)} title={hasFavorite(`block:${block.id}`) ? labels.catalogRemoveFavorite : labels.catalogAddFavorite} aria-label={`${hasFavorite(`block:${block.id}`) ? labels.catalogRemoveFavorite : labels.catalogAddFavorite}: ${getLocalizedName(block, language)}`} className="shrink-0 rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-amber-300">
                         <Star className={`h-4 w-4 ${hasFavorite(`block:${block.id}`) ? 'fill-amber-300 text-amber-300' : ''}`} />
                       </button>
                     </div>
@@ -329,7 +333,7 @@ export const BlockPaletteModal: React.FC<BlockPaletteModalProps> = ({
                             <span className="min-w-0">
                               <span className="block text-[11px] text-zinc-400">{sample.label}</span>
                               <span className="block font-mono text-xs font-medium">{sample.color.hex}</span>
-                              {sample.color.estimated && <span className="block text-[9px] text-amber-300">{isSpanish ? 'Estimado' : 'Estimated'}</span>}
+                              {sample.color.estimated && <span className="block text-[9px] text-amber-300">{labels.catalogEstimated}</span>}
                             </span>
                           </button>
                         );
@@ -340,16 +344,16 @@ export const BlockPaletteModal: React.FC<BlockPaletteModalProps> = ({
               })}
             </div>
           ) : (
-            <p className="py-10 text-center text-sm text-zinc-500">{isSpanish ? 'No se encontraron bloques.' : 'No blocks found.'}</p>
+            <p className="py-10 text-center text-sm text-zinc-500">{labels.catalogNoBlocks}</p>
           )}
           </>}
         </div>
         <div className="border-t border-[#24334b] px-3 py-2.5 text-[10px] leading-relaxed text-zinc-500">
           {section === 'storage'
-            ? (isSpanish ? 'El tamaño indica las casillas ocupadas; “estimado” marca medidas aún no verificadas pieza por pieza.' : 'Footprints show occupied tiles; “estimated” marks sizes not yet verified item by item.')
+            ? labels.catalogStorageFootnote
             : section === 'floors'
-              ? (isSpanish ? 'Los suelos base comparten casilla con colores y objetos. Las alfombras y tapetes se colocan como objetos encima del suelo.' : 'Base floors share tiles with colors and objects. Rugs and mats are placed as objects over the floor.')
-              : (isSpanish ? 'Los colores marcados como estimados no aparecen en la tabla de colores de la wiki.' : 'Colors marked estimated are missing from the wiki color table.')}
+              ? labels.catalogFloorFootnote
+              : labels.catalogBlockFootnote}
         </div>
       </div>
     </div>

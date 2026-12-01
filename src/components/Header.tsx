@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Translations } from '../i18n/translations';
+import { formatTranslation, Translations } from '../i18n/translations';
 import { Language } from '../types/blueprint';
 import {
   FilePlus,
@@ -96,16 +96,16 @@ export const Header: React.FC<HeaderProps> = ({
           <button onClick={onUndo} disabled={!canUndo} title={`${t.undo} (Ctrl+Z)`} aria-label={t.undo} className="rounded-md p-1.5 text-zinc-300 transition hover:bg-[#1d2b41] disabled:pointer-events-none disabled:opacity-30"><Undo2 className="h-4 w-4" /></button>
           <button onClick={onRedo} disabled={!canRedo} title={`${t.redo} (Ctrl+Y / Ctrl+Shift+Z)`} aria-label={t.redo} className="rounded-md p-1.5 text-zinc-300 transition hover:bg-[#1d2b41] disabled:pointer-events-none disabled:opacity-30"><Redo2 className="h-4 w-4" /></button>
         </div>
-        <button onClick={onRecoverAutosave} disabled={recoveryPointCount === 0} title={currentLanguage === 'es' ? `${recoveryPointCount} puntos de recuperación` : `${recoveryPointCount} recovery points`} aria-label={currentLanguage === 'es' ? 'Historial de recuperación' : 'Recovery history'}
+        <button onClick={onRecoverAutosave} disabled={recoveryPointCount === 0} title={formatTranslation(t.labels.headerRecoveryCount, { count: recoveryPointCount })} aria-label={t.labels.headerRecoveryHistory}
           className="relative rounded-lg border border-[#26354c] bg-[#101a2b] p-2 text-cyan-200 transition hover:bg-[#1d2b41] disabled:pointer-events-none disabled:opacity-35"><History className="h-4 w-4" />{recoveryPointCount > 0 && <span className="absolute -right-1 -top-1 min-w-4 rounded-full border border-[#080f1c] bg-cyan-500 px-1 text-center text-[9px] font-bold leading-4 text-[#06121c]">{recoveryPointCount}</span>}</button>
-        <span title={autosaveAvailable ? (currentLanguage === 'es' ? 'Autoguardado local activo' : 'Local autosave active') : (currentLanguage === 'es' ? 'No se pudo guardar en este navegador' : 'Could not save in this browser')} className={`hidden items-center gap-1 text-[10px] xl:flex ${autosaveAvailable ? 'text-emerald-300' : 'text-red-300'}`}>
-          {autosaveAvailable ? <CloudCheck className="h-3.5 w-3.5" /> : <CloudOff className="h-3.5 w-3.5" />}{autosaveAvailable ? (currentLanguage === 'es' ? 'Guardado' : 'Saved') : (currentLanguage === 'es' ? 'Sin respaldo' : 'Not saved')}
+        <span title={autosaveAvailable ? t.labels.headerAutosaveActive : t.labels.headerSaveFailed} className={`hidden items-center gap-1 text-[10px] xl:flex ${autosaveAvailable ? 'text-emerald-300' : 'text-red-300'}`}>
+          {autosaveAvailable ? <CloudCheck className="h-3.5 w-3.5" /> : <CloudOff className="h-3.5 w-3.5" />}{autosaveAvailable ? t.labels.headerSaved : t.labels.headerNotSaved}
         </span>
         <button onClick={onExportImage} title={t.exportImage} aria-label={t.exportImage} className="flex items-center gap-1.5 rounded-lg bg-amber-400 px-2.5 py-2 text-xs font-semibold text-[#111827] shadow-sm transition hover:bg-amber-300"><Download className="h-3.5 w-3.5" /><span className="hidden sm:inline">{t.exportImage}</span></button>
 
         <div className="relative">
           <button type="button" onClick={() => setFileMenuOpen(value => !value)} aria-expanded={fileMenuOpen} className="flex items-center gap-1.5 rounded-lg border border-[#2a3b55] bg-[#101a2b] px-2.5 py-2 text-xs transition hover:bg-[#1d2b41]">
-            <FolderOpen className="h-3.5 w-3.5 text-amber-300" /><span>{currentLanguage === 'es' ? 'Archivo' : 'File'}</span>
+            <FolderOpen className="h-3.5 w-3.5 text-amber-300" /><span>{t.labels.headerFile}</span>
           </button>
           {fileMenuOpen && <div className="absolute right-0 top-full mt-2 w-52 rounded-xl border border-[#2b3d58] bg-[#0d1728] p-1.5 shadow-2xl">
             <button className={fileActionClass} onClick={() => runFileAction(onNewProject)}><FilePlus className="h-3.5 w-3.5 text-amber-300" />{t.newProject}</button>
@@ -119,7 +119,14 @@ export const Header: React.FC<HeaderProps> = ({
           </div>}
         </div>
         <input ref={fileInputRef} type="file" accept=".json,.ckbp.json" onChange={handleFileChange} className="hidden" />
-        <button onClick={() => onLanguageChange(currentLanguage === 'es' ? 'en' : 'es')} title={t.language} aria-label={t.language} className="rounded-lg border border-[#26354c] bg-[#101a2b] px-2 py-2 text-[10px] font-bold text-zinc-300 transition hover:text-cyan-200">{currentLanguage.toUpperCase()}</button>
+        <select value={currentLanguage} onChange={event => {
+          const value = event.target.value;
+          if (value === 'es' || value === 'en' || value === 'pt') onLanguageChange(value);
+        }} title={t.language} aria-label={t.language} className="rounded-lg border border-[#26354c] bg-[#101a2b] px-2 py-2 text-[10px] font-bold text-zinc-300 transition hover:text-cyan-200">
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="pt">Português (Brasil)</option>
+        </select>
       </div>
     </header>
   );

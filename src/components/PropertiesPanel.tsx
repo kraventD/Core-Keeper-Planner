@@ -1,6 +1,7 @@
 import React from 'react';
 import { SelectionBox, Language, StorageItemPlacement, StorageItemRotation, PlannerLayerId, PlannerLayerStates, SelectionTransformPreview } from '../types/blueprint';
 import { Translations } from '../i18n/translations';
+import { getLocalizedName } from '../i18n/localizedName';
 import { StorageItemDefinition } from '../utils/storageCatalog';
 import { GameSpriteEntry } from '../utils/gameSpriteCatalog';
 import { GameSpriteThumbnail } from './GameSpriteThumbnail';
@@ -134,7 +135,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
 
   if (!isInspectorOpen) {
     return <aside className="z-20 flex w-10 shrink-0 flex-col items-center border-l border-[#24334b] bg-[#0b1423] py-2">
-      <button type="button" onClick={onToggleInspector} title={language === 'es' ? 'Mostrar inspector' : 'Show inspector'} className="rounded-lg p-2 text-zinc-400 hover:bg-[#15233a] hover:text-cyan-200"><ChevronLeft className="h-4 w-4" /></button>
+      <button type="button" onClick={onToggleInspector} title={t.labels.propertyShowInspector} className="rounded-lg p-2 text-zinc-400 hover:bg-[#15233a] hover:text-cyan-200"><ChevronLeft className="h-4 w-4" /></button>
     </aside>;
   }
 
@@ -144,8 +145,8 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
       aria-label={t.propertiesPanelAria}
     >
       <div className="flex items-center justify-between border-b border-[#24334b] px-3 py-2.5">
-        <span className="flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-200"><SlidersHorizontal className="h-3.5 w-3.5 text-cyan-300" />{language === 'es' ? 'Inspector' : 'Inspector'}</span>
-        <button type="button" onClick={onToggleInspector} title={language === 'es' ? 'Ocultar inspector' : 'Hide inspector'} className="rounded-md p-1.5 text-zinc-400 hover:bg-[#15233a] hover:text-cyan-200"><ChevronRight className="h-4 w-4" /></button>
+        <span className="flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-200"><SlidersHorizontal className="h-3.5 w-3.5 text-cyan-300" />{t.labels.propertyInspector}</span>
+        <button type="button" onClick={onToggleInspector} title={t.labels.propertyHideInspector} className="rounded-md p-1.5 text-zinc-400 hover:bg-[#15233a] hover:text-cyan-200"><ChevronRight className="h-4 w-4" /></button>
       </div>
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3 text-zinc-200">
         {/* Section 1: Dimensions & View Options */}
@@ -209,7 +210,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
           </label>
 
           <label className="flex items-center justify-between cursor-pointer py-0.5">
-            <span className="text-zinc-300 text-[11px]">{language === 'es' ? 'Cobertura de luces (aprox.)' : 'Light coverage (approx.)'}</span>
+            <span className="text-zinc-300 text-[11px]">{t.labels.propertyLightCoverage}</span>
             <input type="checkbox" checked={showLightRanges} onChange={onToggleLightRanges} className="rounded border-zinc-700 bg-zinc-900 text-amber-500 focus:ring-0" />
           </label>
 
@@ -265,29 +266,29 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
         <details open className="group rounded-xl border border-[#24334b] bg-[#0e192a] text-xs">
           <summary className="flex cursor-pointer list-none items-center gap-2 px-2.5 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-300 [&::-webkit-details-marker]:hidden">
             <Layers className="w-3 h-3 text-cyan-400" />
-            {language === 'es' ? 'Capas' : 'Layers'}
+            {t.labels.propertyLayers}
             <ChevronRight className="ml-auto h-3.5 w-3.5 text-zinc-500 transition group-open:rotate-90" />
           </summary>
           <div className="space-y-1.5 px-2.5 pb-2.5">
           {([
-            ['floors', language === 'es' ? 'Suelos' : 'Floors'],
-            ['walls', language === 'es' ? 'Paredes y bloques' : 'Walls & blocks'],
-            ['objects', language === 'es' ? 'Objetos' : 'Objects'],
-            ['wallDecorations', language === 'es' ? 'Decoraciones de pared' : 'Wall decorations'],
+            ['floors', t.labels.propertyFloors],
+            ['walls', t.labels.propertyWallsBlocks],
+            ['objects', t.labels.propertyObjects],
+            ['wallDecorations', t.labels.propertyWallDecorations],
           ] as [PlannerLayerId, string][]).map(([layer, label]) => (
             <div key={layer} className="flex items-center justify-between gap-2 py-0.5">
               <span className={`text-[11px] ${plannerLayerStates[layer].visible ? 'text-zinc-300' : 'text-zinc-500'}`}>{label}</span>
               <div className="flex items-center gap-1">
                 <button type="button" onClick={() => onToggleLayerVisibility(layer)}
                   className="p-1 rounded hover:bg-zinc-700 text-zinc-400 hover:text-zinc-100"
-                  title={plannerLayerStates[layer].visible ? (language === 'es' ? 'Ocultar capa' : 'Hide layer') : (language === 'es' ? 'Mostrar capa' : 'Show layer')}
-                  aria-label={`${plannerLayerStates[layer].visible ? (language === 'es' ? 'Ocultar' : 'Hide') : (language === 'es' ? 'Mostrar' : 'Show')} ${label}`}>
+                  title={plannerLayerStates[layer].visible ? t.labels.propertyHideLayer : t.labels.propertyShowLayer}
+                  aria-label={`${plannerLayerStates[layer].visible ? t.labels.propertyHide : t.labels.propertyShow} ${label}`}>
                   {plannerLayerStates[layer].visible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                 </button>
                 <button type="button" onClick={() => onToggleLayerLock(layer)}
                   className={`p-1 rounded hover:bg-zinc-700 ${plannerLayerStates[layer].locked ? 'text-amber-400' : 'text-zinc-500 hover:text-zinc-100'}`}
-                  title={plannerLayerStates[layer].locked ? (language === 'es' ? 'Desbloquear capa' : 'Unlock layer') : (language === 'es' ? 'Bloquear capa' : 'Lock layer')}
-                  aria-label={`${plannerLayerStates[layer].locked ? (language === 'es' ? 'Desbloquear' : 'Unlock') : (language === 'es' ? 'Bloquear' : 'Lock')} ${label}`}>
+                  title={plannerLayerStates[layer].locked ? t.labels.propertyUnlockLayer : t.labels.propertyLockLayer}
+                  aria-label={`${plannerLayerStates[layer].locked ? t.labels.propertyUnlock : t.labels.propertyLock} ${label}`}>
                   {plannerLayerStates[layer].locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
                 </button>
               </div>
@@ -308,10 +309,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
             <div className="space-y-2 px-2.5 pb-2.5">
               <div className="rounded-md border border-cyan-900/50 bg-cyan-950/20 px-2 py-1.5 text-[10px] text-cyan-200">
                 {selectionBox.scope === 'floors'
-                  ? (language === 'es' ? 'Contenido seleccionado: solo suelos' : 'Selected contents: floors only')
+                  ? t.labels.propertySelectedFloors
                   : selectionBox.scope === 'objects'
-                    ? (language === 'es' ? 'Contenido seleccionado: solo objetos' : 'Selected contents: objects only')
-                    : (language === 'es' ? 'Contenido seleccionado: todo' : 'Selected contents: all')}
+                    ? t.labels.propertySelectedObjects
+                    : t.labels.propertySelectedAll}
               </div>
               <div className="grid grid-cols-2 gap-1.5 p-2 bg-[#121316] rounded border border-zinc-800/80 font-mono text-[11px]">
                 <div>
@@ -328,7 +329,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
                 <div className="rounded-lg border border-cyan-500/30 bg-cyan-950/15 p-2">
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <span className="text-[10px] font-semibold text-cyan-200">
-                      {language === 'es' ? 'Orientación de los objetos seleccionados' : 'Selected object orientation'}
+                      {t.labels.propertyObjectOrientation}
                     </span>
                     <span className="shrink-0 font-mono text-[9px] text-cyan-300/70">{selectionObjectCount}</span>
                   </div>
@@ -353,7 +354,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
                     ))}
                   </div>
                   <p className="mt-1 text-[9px] leading-relaxed text-zinc-500">
-                    {language === 'es' ? 'Aplica la dirección elegida a todos los objetos dentro de la selección.' : 'Apply the chosen direction to every object inside the selection.'}
+                    {t.labels.propertyOrientationHelp}
                   </p>
                 </div>
               )}
@@ -431,9 +432,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
                   </button>
                 </div>
                 <p className="px-0.5 text-[9px] leading-relaxed text-zinc-500">
-                  {language === 'es'
-                    ? 'Pasa el cursor por copiar o voltear para previsualizar; haz clic para aplicar.'
-                    : 'Hover over copy or flip to preview; click to apply.'}
+                  {t.labels.propertyMirrorPreviewHelp}
                 </p>
 
                 <div className="grid grid-cols-2 gap-1.5 pt-0.5">
@@ -515,7 +514,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
               className={`w-full mt-1 px-2.5 py-1.5 rounded border flex items-center justify-center gap-1.5 transition text-xs font-medium ${isPastePlacementMode ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200' : 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/50 text-amber-300'}`}
             >
               <ClipboardPaste className="w-3.5 h-3.5" />
-              <span>{isPastePlacementMode ? (language === 'es' ? 'Haz clic en el plano para pegar · Esc cancela' : 'Click on the blueprint to paste · Esc cancels') : `${t.paste} portapapeles`}</span>
+              <span>{isPastePlacementMode ? t.labels.propertyClickPaste : `${t.paste} ${t.labels.propertyPasteClipboard}`}</span>
             </button>
           )}
         </details>
@@ -524,18 +523,18 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
         {selectedStoragePlacement && selectedPlacedStorageItem && (
           <div className="rounded-xl border border-[#24334b] bg-[#0e192a] p-2.5">
             <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-cyan-200">
-              <Layers className="h-3.5 w-3.5" />{language === 'es' ? 'Seleccionado en el plano' : 'Selected on blueprint'}
+              <Layers className="h-3.5 w-3.5" />{t.labels.propertySelectedOnBlueprint}
             </div>
             <div className="mb-2 rounded-md border border-cyan-500/40 bg-cyan-500/5 p-2">
                 <div className="mb-2 flex items-center gap-2">
                   {selectedPlacedStorageItem.spriteId && gameSprites[selectedPlacedStorageItem.spriteId]
-                    ? <GameSpriteThumbnail compact sprite={gameSprites[selectedPlacedStorageItem.spriteId]} label={language === 'es' ? selectedPlacedStorageItem.nameEs : selectedPlacedStorageItem.nameEn} fallbackColor={selectedPlacedStorageItem.color} />
+                    ? <GameSpriteThumbnail compact sprite={gameSprites[selectedPlacedStorageItem.spriteId]} label={getLocalizedName(selectedPlacedStorageItem, language)} fallbackColor={selectedPlacedStorageItem.color} />
                     : selectedPlacedStorageItem.imageUrl
-                      ? <img src={selectedPlacedStorageItem.imageUrl} alt={language === 'es' ? selectedPlacedStorageItem.nameEs : selectedPlacedStorageItem.nameEn} className="h-8 w-8 object-contain [image-rendering:pixelated]" onError={event => { event.currentTarget.style.display = 'none'; }} />
-                      : <span className="flex h-8 w-8 items-center justify-center rounded border border-white/10 bg-zinc-800 text-xs font-bold text-cyan-300" style={{ backgroundColor: selectedPlacedStorageItem.color ?? '#27272a' }}>{selectedPlacedStorageItem.nameEn.slice(0, 1)}</span>}
+                      ? <img src={selectedPlacedStorageItem.imageUrl} alt={getLocalizedName(selectedPlacedStorageItem, language)} className="h-8 w-8 object-contain [image-rendering:pixelated]" onError={event => { event.currentTarget.style.display = 'none'; }} />
+                      : <span className="flex h-8 w-8 items-center justify-center rounded border border-white/10 bg-zinc-800 text-xs font-bold text-cyan-300" style={{ backgroundColor: selectedPlacedStorageItem.color ?? '#27272a' }}>{getLocalizedName(selectedPlacedStorageItem, language).slice(0, 1)}</span>}
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[11px] font-medium">{language === 'es' ? selectedPlacedStorageItem.nameEs : selectedPlacedStorageItem.nameEn}</div>
-                    <div className="font-mono text-[10px] text-cyan-300">{selectedStoragePlacement.width}×{selectedStoragePlacement.height} {language === 'es' ? 'casillas · clic para mover' : 'tiles · click to move'}</div>
+                    <div className="truncate text-[11px] font-medium">{getLocalizedName(selectedPlacedStorageItem, language)}</div>
+                    <div className="font-mono text-[10px] text-cyan-300">{selectedStoragePlacement.width}×{selectedStoragePlacement.height} {t.labels.propertyTilesClickMove}</div>
                   </div>
                 </div>
                 <div>
@@ -564,18 +563,18 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
                 </div>
                 <div className="mt-1 grid grid-cols-1 gap-1.5">
                   <button onClick={onDeleteStoragePlacement} className="flex items-center justify-center gap-1 rounded border border-red-900/70 bg-red-950/30 px-2 py-1.5 text-[10px] text-red-300 hover:bg-red-900/40">
-                    <Trash2 className="h-3 w-3" /> {language === 'es' ? 'Eliminar' : 'Delete'}
+                    <Trash2 className="h-3 w-3" /> {t.labels.propertyDelete}
                   </button>
                 </div>
                 {selectedPlacedStorageItem.defaultLightRadius !== undefined && (
                   <div className="mt-2 border-t border-zinc-800 pt-2">
-                    <div className="mb-1 text-[10px] text-zinc-400">{language === 'es' ? 'Cobertura orientativa' : 'Reference coverage'}</div>
+                    <div className="mb-1 text-[10px] text-zinc-400">{t.labels.propertyReferenceCoverage}</div>
                     <div className="flex items-center justify-between rounded bg-[#111216] px-2 py-1">
-                      <button onClick={() => onChangeLightRadius?.(Math.max(1, (selectedStoragePlacement.lightRadius ?? selectedPlacedStorageItem.defaultLightRadius!) - 1))} className="h-6 w-7 rounded text-sm text-zinc-300 hover:bg-zinc-800" aria-label={language === 'es' ? 'Reducir alcance' : 'Reduce range'}>−</button>
-                      <span className="font-mono text-[11px] text-amber-200">≈ {selectedStoragePlacement.lightRadius ?? selectedPlacedStorageItem.defaultLightRadius} {language === 'es' ? 'casillas' : 'tiles'}</span>
-                      <button onClick={() => onChangeLightRadius?.(Math.min(12, (selectedStoragePlacement.lightRadius ?? selectedPlacedStorageItem.defaultLightRadius!) + 1))} className="h-6 w-7 rounded text-sm text-zinc-300 hover:bg-zinc-800" aria-label={language === 'es' ? 'Aumentar alcance' : 'Increase range'}>+</button>
+                      <button onClick={() => onChangeLightRadius?.(Math.max(1, (selectedStoragePlacement.lightRadius ?? selectedPlacedStorageItem.defaultLightRadius!) - 1))} className="h-6 w-7 rounded text-sm text-zinc-300 hover:bg-zinc-800" aria-label={t.labels.propertyReduceRange}>−</button>
+                      <span className="font-mono text-[11px] text-amber-200">≈ {selectedStoragePlacement.lightRadius ?? selectedPlacedStorageItem.defaultLightRadius} {t.labels.propertyTilesClickMove.split(' · ')[0]}</span>
+                      <button onClick={() => onChangeLightRadius?.(Math.min(12, (selectedStoragePlacement.lightRadius ?? selectedPlacedStorageItem.defaultLightRadius!) + 1))} className="h-6 w-7 rounded text-sm text-zinc-300 hover:bg-zinc-800" aria-label={t.labels.propertyIncreaseRange}>+</button>
                     </div>
-                    <p className="mt-1 text-[9px] leading-relaxed text-zinc-500">{language === 'es' ? 'Guía visual: el juego usa iluminación direccional y no tiene un radio exacto fijo.' : 'Visual guide: the game uses directional lighting and has no exact fixed radius.'}</p>
+                    <p className="mt-1 text-[9px] leading-relaxed text-zinc-500">{t.labels.propertyLightGuide}</p>
                   </div>
                 )}
             </div>
